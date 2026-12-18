@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f151c">
+<title>Moto — rides, weather &amp; maintenance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f151c;--card:#18212b;--card2:#1f2a36;--line:#2a3746;--ink:#e9eef3;--mute:#8fa1b3;--acc:#ff7a1a;--sky:#4fb3e8;
+--great:#2fbf71;--good:#9ccc3f;--iffy:#f2b33d;--no:#e5534b;--font:Inter,system-ui,sans-serif;--head:Outfit,Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--sky)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.muted{color:var(--mute)}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(135deg,#1b2a3a,#0f151c 70%);border-bottom:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 0 0}
+.hrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-family:var(--head);font-weight:700;font-size:22px;letter-spacing:.02em}
+.logo b{color:var(--acc)}
+#syncDot{margin-left:auto;font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#syncDot i{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
+nav.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:10px 14px;font-weight:600;white-space:nowrap}
+nav.tabs button.on{color:var(--ink);border-color:var(--acc)}
+@media(max-width:700px){
+ nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:#0c1117;border-top:1px solid var(--line);z-index:20;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom)}
+ nav.tabs button{flex:1;padding:12px 4px;font-size:12px;border-bottom:0;border-top:3px solid transparent}
+ nav.tabs button.on{border-top-color:var(--acc)}
+}
+main{padding-top:20px;padding-bottom:30px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{font-size:17px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h3 .sp{flex:1}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:600;min-height:40px}
+.btn:hover{border-color:#3d5064}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0d02}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:13px;border-radius:8px}
+.btn.danger{background:#3a1717;border-color:#5c2222;color:#ffb3ae}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:20px;background:var(--card2);white-space:nowrap}
+.chip.over{background:var(--no);color:#fff}.chip.soon{background:var(--iffy);color:#2a1a00}.chip.ok{background:#1f3b2c;color:#8fe0b3}.chip.unk{background:#2a3340;color:var(--mute)}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.li:first-child{border-top:0}
+.li .grow{flex:1 1 220px}
+.li .t{font-weight:600}
+.empty{color:var(--mute);padding:10px 0}
+/* hero */
+.hero{display:grid;gap:16px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:stretch;margin-bottom:16px}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
+.best{border-radius:18px;padding:22px;background:linear-gradient(135deg,#ff7a1a,#e2531a);color:#1a0d02;position:relative;overflow:hidden}
+.best.none{background:linear-gradient(135deg,#2a3746,#1b2530);color:var(--ink)}
+.best .k{font-size:13px;font-weight:700;opacity:.8}
+.best .day{font-family:var(--head);font-size:46px;font-weight:700;line-height:1.05;margin:6px 0}
+.best .why{font-weight:500}
+.best svg{position:absolute;right:-20px;bottom:-26px;width:260px;opacity:.18}
+.odo{display:flex;flex-direction:column;justify-content:space-between}
+.odo .n{font-family:var(--head);font-size:40px;font-weight:700}
+/* week strip */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dayc{border-radius:10px;padding:8px 4px;text-align:center;background:var(--card2);border:2px solid transparent}
+.dayc.best{border-color:var(--acc)}
+.dayc .d{font-size:12px;color:var(--mute);font-weight:600}
+.dayc .ic{font-size:20px;line-height:1.4}
+.dayc .s{font-family:var(--head);font-weight:700;font-size:18px;border-radius:6px;margin:2px auto;max-width:46px}
+@media(max-width:500px){.dayc{padding:6px 1px}.dayc .s{font-size:15px}.dayc .tt{font-size:10px}.best .day{font-size:36px}}
+.dayc .tt{font-size:11px;color:var(--mute)}
+.s-great{background:var(--great);color:#04170c}.s-good{background:var(--good);color:#132000}.s-iffy{background:var(--iffy);color:#2a1a00}.s-no{background:var(--no);color:#fff}
+/* weather table */
+.scroll{overflow-x:auto}
+table.wx{border-collapse:separate;border-spacing:4px;width:100%;min-width:560px}
+table.wx th{font-size:12px;color:var(--mute);font-weight:600;text-align:center;padding:4px}
+table.wx th.l{text-align:left}
+table.wx td{text-align:center;border-radius:8px;padding:6px 2px;font-weight:700;font-family:var(--head)}
+table.wx td.l{text-align:left;font-family:var(--font);font-weight:600;background:none;padding-left:0}
+table.wx td small{display:block;font-family:var(--font);font-weight:500;font-size:10px;opacity:.85}
+/* modal */
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal.on{display:flex}
+#modal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(480px,100%);max-height:90vh;overflow:auto}
+#modal h2{font-size:22px;margin-bottom:12px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+.inp{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+.inp:focus{outline:2px solid var(--sky);outline-offset:1px;border-color:transparent}
+textarea.inp{min-height:80px;resize:vertical}
+.hint{font-size:12px;color:var(--mute);margin-top:4px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#24313f;border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:60;font-weight:600;display:none}
+.stat{font-family:var(--head);font-size:28px;font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+</style>
+<header><div class="wrap">
+  <div class="hrow"><div class="logo">MOTO<b>·</b>LOG</div><span id="syncDot"><i></i><span>Local only</span></span></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="today">Today</button><button data-tab="garage">Garage</button><button data-tab="rides">Rides</button><button data-tab="weather">Weather</button><button data-tab="log">Log</button><button data-tab="settings">Settings</button>
+  </nav>
+</div></header>
+<main class="wrap" id="main"><p class="muted">Loading…</p></main>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+// ===================== helpers =====================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,"0");
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const parseDay=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1);};
+const daysBetween=(a,b)=>Math.round((parseDay(b)-parseDay(a))/864e5);
+const addMonths=(s,n)=>{const d=parseDay(s);d.setMonth(d.getMonth()+n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const fmtKm=n=>(n==null||isNaN(n))?"—":Math.round(n).toLocaleString()+" km";
+const dayName=s=>parseDay(s).toLocaleDateString(undefined,{weekday:"short"});
+const dayLong=s=>parseDay(s).toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display="none",2200);}
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+// ===================== data =====================
+// Suzuki GSX-8S owner's manual, Periodic Maintenance Chart (standard chart, used outside Europe/Oceania).
+// [item, every km, every months, note]
+const SUZUKI_GSX8S=[
+ ["Engine oil — replace",6000,12,"Initial at 1,000 km / 2 mo, then every 6,000 km or 12 months."],
+ ["Engine oil filter — replace",18000,36,"Initial at 1,000 km, then at 18,000 km (every 3rd oil change)."],
+ ["Drive chain — clean + lubricate",1000,null,"Every 1,000 km (600 mi)."],
+ ["Drive chain — inspect",6000,12,"Inspect at 1,000 km, then every 6,000 km or 12 months."],
+ ["General lubrication (lever, pedal, stand pivots)",1000,null,"Every 1,000 km."],
+ ["Brakes — inspect",6000,12,"Inspect at 1,000 km, then every 6,000 km or 12 months."],
+ ["Brake fluid — inspect",6000,12,""],
+ ["Brake fluid — replace",null,24,"Every 2 years."],
+ ["Brake hose — inspect",6000,12,"Replace every 4 years."],
+ ["Brake hose — replace",null,48,"Every 4 years."],
+ ["Tires — inspect",6000,12,""],
+ ["Spark plugs — inspect",6000,12,"Inspect at 6,000 / 18,000 km."],
+ ["Spark plugs — replace",12000,24,"Replace at 12,000 / 24,000 km."],
+ ["Air cleaner — inspect",6000,12,"Non-woven element. (If your bike has the polyester-foam type: clean every 6,000 km.)"],
+ ["Air cleaner — replace",18000,36,"Non-woven element, replace at 18,000 km."],
+ ["Valve clearance — inspect",24000,48,"At 24,000 km / 48 months."],
+ ["Engine coolant — replace",48000,48,"Suzuki Super Long Life (blue): every 4 years or 48,000 km. If green/other coolant: every 12,000 km or 24 months."],
+ ["Radiator hose — inspect",6000,12,""],
+ ["Clutch cable play — inspect",6000,12,""],
+ ["Fuel hose — inspect",6000,12,""],
+ ["Throttle valve synchronization — inspect",12000,24,""],
+ ["PAIR (air supply) system — inspect",12000,24,""],
+ ["Evaporative emission control — inspect",12000,24,"If equipped."],
+ ["Steering — inspect",12000,24,"Also at 1,000 km."],
+ ["Front forks — inspect",12000,24,""],
+ ["Rear suspension — inspect",12000,24,""],
+ ["Exhaust pipe + muffler bolts — tighten",12000,24,"Also at 1,000 km."],
+ ["Chassis bolts + nuts — tighten",6000,12,"Also at 1,000 km."]];
+const suzukiServices=bikeId=>SUZUKI_GSX8S.map(([name,km,mo,note])=>({id:uid(),bikeId,name,everyKm:km,everyMonths:mo,lastKm:null,lastDate:null,note:"Owner's manual: "+(note||"every "+[km?km.toLocaleString()+" km":"",mo?mo+" months":""].filter(Boolean).join(" or ")+".")}));
+// A fresh install starts empty: nothing personal is stored in the code.
+const GENERIC=[["Engine oil + filter",6000,12],["Chain clean + lube",1000,null],["Chain inspect / adjust",6000,12],["Tires — inspect",6000,12],["Brakes — inspect",6000,12],["Brake fluid — replace",null,24],["Coolant — replace",null,24],["Air filter — inspect",6000,12],["Spark plugs — replace",12000,24],["Valve clearance — inspect",24000,48]];
+function servicesFor(b){
+  if(/gsx.?8s/i.test(b.model||"")) return {list:suzukiServices(b.id),src:"suzuki-gsx8s"};
+  return {list:GENERIC.map(([name,km,mo])=>({id:uid(),bikeId:b.id,name,everyKm:km,everyMonths:mo,lastKm:null,lastDate:null,note:"Generic interval — check your owner's manual and edit."})),src:"generic"};
+}
+function seed(){
+  return {version:1,updated:"1970-01-01T00:00:00.000Z",
+    settings:{limits:{minTemp:8,maxRainProb:40,maxRainMm:1,maxWind:40,maxGust:60},home:null},
+    bikes:[],services:[],history:[],rides:[],log:[],forecast:null};
+}
+const homeName=()=>(D.settings.home&&D.settings.home.name)||"home";
+let D=null;
+function load(){try{const j=LS.get("moto:data");D=j?JSON.parse(j):seed();}catch(e){D=seed();}normalize();}
+function normalize(){
+  D.settings=D.settings||seed().settings;D.settings.limits=Object.assign(seed().settings.limits,D.settings.limits||{});
+  for(const k of ["bikes","services","history","rides","log"]) if(!Array.isArray(D[k]))D[k]=[];
+  D.settings.funWeights=Object.assign({curves:35,scenery:25,quiet:25,surface:15},D.settings.funWeights||{});
+  // upgrade the old generic schedule to Suzuki's, keeping anything already logged
+  if(!D.scheduleSource&&D.services.length&&/gsx.?8s/i.test((D.bikes[0]||{}).model||"")){
+    const logged=D.services.filter(x=>x.lastKm!=null||x.lastDate);
+    const map={"Engine oil + filter":"Engine oil — replace","Chain clean + lube":"Drive chain — clean + lubricate","Chain slack check / adjust":"Drive chain — inspect","Tire pressure + wear check":"Tires — inspect","Brake pads check":"Brakes — inspect","Brake fluid":"Brake fluid — replace","Coolant":"Engine coolant — replace","Air filter":"Air cleaner — replace","Spark plugs":"Spark plugs — replace","Valve clearance check":"Valve clearance — inspect"};
+    const fresh=suzukiServices((D.bikes[0]||{}).id||"b1");
+    for(const o of logged){const n=fresh.find(f=>f.name===map[o.name]);if(n){n.lastKm=o.lastKm;n.lastDate=o.lastDate;}}
+    const custom=D.services.filter(x=>!map[x.name]);
+    D.services=fresh.concat(custom);D.scheduleSource="suzuki-gsx8s";
+  }
+}
+let pushTimer=null;
+function save(){
+  D.updated=new Date().toISOString();
+  LS.set("moto:data",JSON.stringify(D));
+  if(sync.on()){clearTimeout(pushTimer);pushTimer=setTimeout(()=>sync.push(),1200);setDot("busy","Saving…");}
+}
+const bike=()=>D.bikes[0];
+
+// ===================== maintenance logic =====================
+function svcStatus(s){
+  const b=D.bikes.find(x=>x.id===s.bikeId)||bike();
+  if(s.lastKm==null&&!s.lastDate) return {k:"unk",label:"Set last done",rank:2};
+  let kmLeft=null,daysLeft=null;
+  if(s.everyKm&&s.lastKm!=null) kmLeft=s.lastKm+s.everyKm-b.odo;
+  if(s.everyMonths&&s.lastDate) daysLeft=daysBetween(todayStr(),addMonths(s.lastDate,s.everyMonths));
+  const parts=[];if(kmLeft!=null)parts.push(kmLeft<0?`${fmtKm(-kmLeft)} over`:`${fmtKm(kmLeft)} left`);if(daysLeft!=null)parts.push(daysLeft<0?`${-daysLeft} d over`:`${daysLeft} d left`);
+  const over=(kmLeft!=null&&kmLeft<0)||(daysLeft!=null&&daysLeft<0);
+  const soon=(kmLeft!=null&&kmLeft<=Math.max(300,s.everyKm*.1))||(daysLeft!=null&&daysLeft<=30);
+  return over?{k:"over",label:"Overdue · "+parts.join(", "),rank:0,kmLeft,daysLeft}:soon?{k:"soon",label:"Due soon · "+parts.join(", "),rank:1,kmLeft,daysLeft}:{k:"ok",label:parts.join(", ")||"OK",rank:3,kmLeft,daysLeft};
+}
+function intervalText(s){const a=[];if(s.everyKm)a.push("every "+fmtKm(s.everyKm));if(s.everyMonths)a.push((a.length?"or ":"every ")+s.everyMonths+" mo");return a.join(" ")||"no interval";}
+
+// ===================== fun score =====================
+const FUN=[["curves","Curves","How twisty: 1 = straight highway, 5 = non-stop corners"],["scenery","Scenery","1 = industrial, 5 = postcard"],["quiet","Quiet roads","1 = stop-and-go traffic, 5 = empty road"],["surface","Road surface","1 = potholes/gravel, 5 = fresh tarmac"]];
+function funScore(r){
+  const W=D.settings.funWeights;let sum=0,w=0;
+  for(const [k] of FUN){const v=+r[k];if(v>=1&&v<=5){sum+=W[k]*(v-1)/4*100;w+=W[k];}}
+  return w?Math.round(sum/w):null;
+}
+const isWeekend=d=>{const x=parseDay(d).getDay();return x===0||x===6;};
+// combines a ride's fun with that place's weather on a day
+function rideDay(r,d){
+  const wx=scoreDay(d,D.settings.limits);const fun=funScore(r);
+  let go=fun==null?wx.s:Math.round(wx.s*.6+fun*.4);
+  const notes=[];
+  if(r.weekendBusy&&isWeekend(d.date)){go-=15;notes.push("busier on weekends");}
+  if(wx.s<40)go=Math.min(go,wx.s);   // bad weather caps it, however fun the road
+  return {go:Math.max(0,go),wx,fun,notes};
+}
+function bestRide(){
+  const f=D.forecast;if(!f)return null;let best=null;
+  for(const r of D.rides){if(r.status==="done")continue;const loc=f.locations.find(l=>l.id===r.id);if(!loc)continue;
+    for(const d of loc.days){const x=rideDay(r,d);if(!best||x.go>best.go)best=Object.assign({ride:r,day:d},x);}}
+  return best&&best.wx.s>=40?best:null;
+}
+const funChip=r=>{const f=funScore(r);return f==null?"":`<span class="chip ${f>=75?"ok":f>=50?"soon":"unk"}" title="Fun score">Fun ${f}</span>`;};
+
+// ===================== weather =====================
+const WMO=c=>c==null?"":c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=57?"🌦️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌧️":c<=86?"🌨️":"⛈️";
+function scoreDay(d,L){
+  let s=100;const why=[];
+  if(d.tmax<L.minTemp){s-=Math.min(60,(L.minTemp-d.tmax)*8);why.push(`cold (${Math.round(d.tmax)}°)`);}
+  else if(d.tmax>32){s-=Math.min(40,(d.tmax-32)*5);why.push(`hot (${Math.round(d.tmax)}°)`);}
+  if(d.rainProb>L.maxRainProb){s-=Math.min(45,(d.rainProb-L.maxRainProb)*1.2);why.push(`${d.rainProb}% rain chance`);}
+  if(d.rainSum>L.maxRainMm){s-=Math.min(35,(d.rainSum-L.maxRainMm)*6);why.push(`${d.rainSum.toFixed(1)} mm rain`);}
+  if(d.wind>L.maxWind){s-=Math.min(30,(d.wind-L.maxWind)*2);why.push(`wind ${Math.round(d.wind)} km/h`);}
+  if(d.gust>L.maxGust){s-=Math.min(20,d.gust-L.maxGust);why.push(`gusts ${Math.round(d.gust)} km/h`);}
+  if(d.wetMorning>1){s-=d.wetMorning>5?20:10;why.push("wet roads in the morning");}
+  s=Math.max(0,Math.round(s));
+  return {s,why,cls:s>=80?"great":s>=60?"good":s>=40?"iffy":"no",word:s>=80?"Great":s>=60?"Good":s>=40?"Iffy":"No"};
+}
+function wxLocations(){
+  const locs=[];const h=D.settings.home;
+  if(h&&h.lat!=null)locs.push({id:"home",name:"Home · "+h.name,lat:h.lat,lon:h.lon});
+  for(const r of D.rides) if(r.lat!=null&&r.status!=="done") locs.push({id:r.id,name:r.name,lat:r.lat,lon:r.lon});
+  return locs.slice(0,10);
+}
+async function fetchForecast(){
+  const locs=wxLocations();if(!locs.length){toast("Add a home location in Settings first");return;}
+  setDot("busy","Getting forecast…");
+  try{
+    const out={fetchedAt:new Date().toISOString(),locations:[]};
+    for(const l of locs){
+      const u=`https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&hourly=precipitation&past_days=1&forecast_days=7&timezone=auto`;
+      const r=await fetch(u);if(!r.ok)throw new Error("weather service "+r.status);
+      const j=await r.json();
+      const hp={};(j.hourly.time||[]).forEach((t,i)=>hp[t]=j.hourly.precipitation[i]||0);
+      const days=[];
+      j.daily.time.forEach((t,i)=>{
+        if(t<todayStr())return;
+        const prev=new Date(parseDay(t)-864e5);const ps=`${prev.getFullYear()}-${pad(prev.getMonth()+1)}-${pad(prev.getDate())}`;
+        let wet=0;for(let h=20;h<24;h++)wet+=hp[`${ps}T${pad(h)}:00`]||0;for(let h=0;h<=10;h++)wet+=hp[`${t}T${pad(h)}:00`]||0;
+        days.push({date:t,code:j.daily.weather_code[i],tmax:j.daily.temperature_2m_max[i],tmin:j.daily.temperature_2m_min[i],rainSum:j.daily.precipitation_sum[i]||0,rainProb:j.daily.precipitation_probability_max[i]??0,wind:j.daily.wind_speed_10m_max[i]||0,gust:j.daily.wind_gusts_10m_max[i]||0,wetMorning:Math.round(wet*10)/10});
+      });
+      out.locations.push({id:l.id,name:l.name,days:days.slice(0,7)});
+    }
+    D.forecast=out;save();render();toast("Forecast updated");
+    if(!sync.on())setDot("","Local only");
+  }catch(e){setDot("err","Forecast failed");toast("Couldn't get the forecast: "+e.message);}
+}
+function homeWeek(){
+  const f=D.forecast;if(!f)return null;
+  const loc=f.locations.find(l=>l.id==="home")||f.locations[0];if(!loc)return null;
+  const L=D.settings.limits;
+  return {loc,days:loc.days.map(d=>Object.assign({},d,{score:scoreDay(d,L)}))};
+}
+function bestDay(){const w=homeWeek();if(!w||!w.days.length)return null;let b=null;for(const d of w.days)if(!b||d.score.s>b.score.s)b=d;return {loc:w.loc,day:b};}
+async function geocode(q){
+  const m=String(q).match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/)||String(q).match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+  if(m)return {name:q.length<40?q:"Pinned spot",lat:+m[1],lon:+m[2]};
+  const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name="+encodeURIComponent(String(q).split(",")[0].trim()));
+  const j=await r.json();const g=(j.results||[])[0];if(!g)return null;
+  return {name:[g.name,g.admin1].filter(Boolean).join(", "),lat:g.latitude,lon:g.longitude};
+}
+
+// ===================== summary for AI / phone =====================
+function summaryMd(){
+  const b=bike()||{},L=D.settings.limits;const out=[`# Moto summary`,``,`_Written by the Moto app ${new Date().toLocaleString()}. Data: moto.json in this gist._`,``];
+  out.push(`## Bike`,`- ${b.year||""} ${b.make||""} ${b.model||b.name} — odometer ${fmtKm(b.odo)} (as of ${b.odoDate||"?"})`,``);
+  const bd=bestDay();
+  out.push(`## Ride weather (${homeName()})`);
+  if(bd){out.push(`- **Best day: ${dayLong(bd.day.date)} — ${bd.day.score.word} (${bd.day.score.s}/100)**${bd.day.score.why.length?" · "+bd.day.score.why.join(", "):""}`);
+    homeWeek().days.forEach(d=>out.push(`- ${dayLong(d.date)}: ${d.score.word} ${d.score.s}/100 · ${Math.round(d.tmax)}°/${Math.round(d.tmin)}° · ${d.rainProb}% rain, ${d.rainSum.toFixed(1)} mm · wind ${Math.round(d.wind)} gusts ${Math.round(d.gust)} km/h`));
+    out.push(`- _Forecast fetched ${new Date(D.forecast.fetchedAt).toLocaleString()}. Open the app to refresh._`);}
+  else out.push(`- No forecast yet.`);
+  out.push(`- Limits: ≥${L.minTemp}°C, rain chance ≤${L.maxRainProb}%, rain ≤${L.maxRainMm} mm, wind ≤${L.maxWind} km/h, gusts ≤${L.maxGust} km/h`,``);
+  const brd=bestRide();if(brd)out.push(`## Best ride this week`,`- **${brd.ride.name} on ${dayLong(brd.day.date)}** — go ${brd.go}/100 (weather ${brd.wx.s}${brd.fun!=null?`, fun ${brd.fun}`:""})`,``);
+  out.push(`## Maintenance`);
+  D.services.map(s=>[s,svcStatus(s)]).sort((a,c)=>a[1].rank-c[1].rank).forEach(([s,st])=>out.push(`- ${s.name} (${intervalText(s)}): ${st.label}${s.lastKm!=null?` · last at ${fmtKm(s.lastKm)}`:""}${s.lastDate?` on ${s.lastDate}`:""}`));
+  out.push(``,`## Rides I want to do`);
+  const want=D.rides.filter(r=>r.status!=="done");want.length?want.forEach(r=>out.push(`- ${r.fav?"★ ":""}${r.name}${funScore(r)!=null?` [fun ${funScore(r)}]`:""}${r.place?` (${r.place})`:""}${r.distance?` · ~${r.distance} km`:""}${r.notes?` — ${r.notes}`:""}`)):out.push("- none");
+  out.push(``,`## Recent ride log`);
+  const lg=[...D.log].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,10);
+  lg.length?lg.forEach(l=>out.push(`- ${l.date}: ${l.km?fmtKm(l.km):""}${l.note?` — ${l.note}`:""}`)):out.push("- no rides logged yet");
+  return out.join("\n")+"\n";
+}
+
+// ===================== GitHub gist sync =====================
+const GIST_DESC="moto-app-data (private sync for the Moto app)";
+const sync={
+  token:()=>LS.get("moto:token")||"",gist:()=>LS.get("moto:gist")||"",
+  on(){return !!(this.token()&&this.gist());},
+  async api(path,opt={}){
+    const r=await fetch("https://api.github.com"+path,Object.assign({},opt,{headers:Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+this.token()},opt.body?{"Content-Type":"application/json"}:{})}));
+    if(!r.ok){const t=await r.text();throw new Error(r.status===401?"token rejected":r.status===404?"gist not found":"GitHub "+r.status+" "+t.slice(0,80));}
+    return r.json();
+  },
+  files(){return {"moto.json":{content:JSON.stringify(D,null,1)},"SUMMARY.md":{content:summaryMd()}};},
+  async connect(token){
+    LS.set("moto:token",token.trim());
+    const list=await this.api("/gists?per_page=100");
+    let g=list.find(x=>x.description===GIST_DESC);
+    if(g){LS.set("moto:gist",g.id);await this.pull(true);}
+    else{g=await this.api("/gists",{method:"POST",body:JSON.stringify({description:GIST_DESC,public:false,files:this.files()})});LS.set("moto:gist",g.id);}
+    LS.set("moto:gisturl",g.html_url||"");
+    setDot("ok","Synced");
+  },
+  async pull(force){
+    if(!this.on())return;
+    try{
+      setDot("busy","Syncing…");
+      const g=await this.api("/gists/"+this.gist());
+      const f=g.files["moto.json"];let txt=f&&f.content;
+      if(f&&f.truncated)txt=await (await fetch(f.raw_url)).text();
+      const remote=txt?JSON.parse(txt):null;
+      if(remote&&(force||!D||String(remote.updated)>String(D.updated))){D=remote;normalize();LS.set("moto:data",JSON.stringify(D));render();}
+      else if(remote&&String(D.updated)>String(remote.updated))await this.push();
+      setDot("ok","Synced");
+    }catch(e){setDot("err","Sync: "+e.message);}
+  },
+  async push(){
+    if(!this.on())return;
+    try{await this.api("/gists/"+this.gist(),{method:"PATCH",body:JSON.stringify({files:this.files()})});setDot("ok","Synced");}
+    catch(e){setDot("err","Sync: "+e.message);}
+  },
+  disconnect(){for(const k of ["moto:token","moto:gist","moto:gisturl"])try{localStorage.removeItem(k)}catch(e){}setDot("","Local only");}
+};
+function setDot(k,t){const c={ok:"var(--great)",busy:"var(--iffy)",err:"var(--no)"}[k]||"var(--mute)";$("#syncDot i").style.background=c;$("#syncDot span").textContent=t;}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sync.pull();});
+
+// ===================== modal forms =====================
+function form(title,fields,onSave,extra){
+  const box=$("#mbox");
+  box.innerHTML=`<h2>${esc(title)}</h2>`+fields.map(f=>{
+    const v=f.value??"";const id="f_"+f.k;
+    let inp;
+    if(f.type==="select")inp=`<select class="inp" id="${id}">${f.options.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(v)?" selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
+    else if(f.type==="textarea")inp=`<textarea class="inp" id="${id}">${esc(v)}</textarea>`;
+    else if(f.type==="check")inp=`<label class="row"><input type="checkbox" id="${id}"${v?" checked":""} style="width:22px;height:22px"> ${esc(f.text||"")}</label>`;
+    else inp=`<input class="inp" id="${id}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(v)}" placeholder="${esc(f.ph||"")}">`;
+    return `<label class="f" for="${id}">${esc(f.label)}</label>${inp}${f.hint?`<div class="hint">${esc(f.hint)}</div>`:""}`;
+  }).join("")+`<div class="row" style="margin-top:18px">${extra?`<button class="btn danger" id="mDel">${esc(extra.label)}</button>`:""}<span style="flex:1"></span><button class="btn" id="mCancel">Cancel</button><button class="btn pri" id="mSave">Save</button></div>`;
+  $("#modal").classList.add("on");
+  const first=box.querySelector(".inp");if(first)first.focus();
+  $("#mCancel").onclick=closeModal;
+  if(extra)$("#mDel").onclick=()=>{extra.fn();closeModal();};
+  $("#mSave").onclick=async()=>{
+    const vals={};for(const f of fields){const e=$("#f_"+f.k);vals[f.k]=f.type==="check"?e.checked:f.type==="number"?(e.value===""?null:+e.value):e.value.trim();}
+    $("#mSave").disabled=true;$("#mSave").textContent="Saving…";
+    try{const ok=await onSave(vals);if(ok!==false)closeModal();}catch(err){toast(err.message);}
+    if($("#mSave")){$("#mSave").disabled=false;$("#mSave").textContent="Save";}
+  };
+}
+function closeModal(){$("#modal").classList.remove("on");}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+
+// ===================== actions =====================
+const act={
+  odo(){const b=bike();form("Update odometer",[{k:"odo",label:"Odometer now (km)",type:"number",value:b.odo}],v=>{if(v.odo==null)return false;b.odo=v.odo;b.odoDate=todayStr();b.note="";save();render();});},
+  bike(){const b=bike();form("Bike",[{k:"make",label:"Make",value:b.make},{k:"model",label:"Model",value:b.model},{k:"year",label:"Year",type:"number",value:b.year},{k:"name",label:"Nickname",value:b.name}],v=>{Object.assign(b,v);save();render();});},
+  svcDone(id){const s=D.services.find(x=>x.id===id);const b=bike();
+    form("Mark done: "+s.name,[{k:"km",label:"Odometer when done (km)",type:"number",value:b.odo},{k:"date",label:"Date",type:"date",value:todayStr()},{k:"note",label:"Note (parts, cost…)",value:""}],v=>{
+      s.lastKm=v.km;s.lastDate=v.date||todayStr();D.history.push({id:uid(),serviceId:s.id,name:s.name,km:v.km,date:s.lastDate,note:v.note});
+      if(v.km!=null&&v.km>b.odo){b.odo=v.km;b.odoDate=todayStr();}save();render();toast(s.name+" logged");});},
+  svcEdit(id){const s=id?D.services.find(x=>x.id===id):{id:uid(),bikeId:bike().id,name:"",everyKm:null,everyMonths:null,lastKm:null,lastDate:null};
+    form(id?"Edit service item":"New service item",[{k:"name",label:"Item",value:s.name},{k:"everyKm",label:"Every … km",type:"number",value:s.everyKm,hint:"Leave blank if it's time-based only"},{k:"everyMonths",label:"Every … months",type:"number",value:s.everyMonths},{k:"lastKm",label:"Last done at (km)",type:"number",value:s.lastKm},{k:"lastDate",label:"Last done on",type:"date",value:s.lastDate},{k:"note",label:"Note",value:s.note}],
+    v=>{if(!v.name)return false;Object.assign(s,v);if(!id)D.services.push(s);save();render();},
+    id?{label:"Delete",fn:()=>{D.services=D.services.filter(x=>x.id!==id);save();render();}}:null);},
+  ride(id){const r=id?D.rides.find(x=>x.id===id):{id:uid(),status:"want"};
+    form(id?"Edit ride":"New ride",[{k:"name",label:"Name",value:r.name,ph:"Sea to Sky to Whistler"},{k:"where",label:"Where (town, or lat,lon, or a Google Maps link)",value:r.where||r.place||"",hint:"Used for the weather forecast"},{k:"distance",label:"Rough distance (km)",type:"number",value:r.distance},{k:"link",label:"Route link (Google Maps etc.)",value:r.link,ph:"https://…"},{k:"photos",label:"Photo album link",value:r.photos,ph:"https://…"},{k:"notes",label:"Notes",type:"textarea",value:r.notes},...FUN.map(([k,l,h])=>({k,label:l,type:"select",value:r[k]??"",hint:h,options:[["","— not rated"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]]})),{k:"weekendBusy",label:"Traffic",type:"check",value:r.weekendBusy,text:"Gets busy on weekends"},{k:"status",label:"Status",type:"select",value:r.status,options:[["want","Want to ride"],["done","Done"]]},{k:"fav",label:"Favourite",type:"check",value:r.fav,text:"★ Favourite"}],
+    async v=>{if(!v.name)return false;
+      const whereChanged=v.where!==(r.where||"");Object.assign(r,v);
+      if(v.where&&(whereChanged||r.lat==null)){try{const g=await geocode(v.where);if(g){r.lat=g.lat;r.lon=g.lon;r.place=g.name;}else toast("Couldn't find that place — weather skipped for this ride");}catch(e){toast("Place lookup failed (offline?)");}}
+      if(!v.where){r.lat=null;r.lon=null;r.place="";}
+      if(!id)D.rides.push(r);save();render();},
+    id?{label:"Delete",fn:()=>{D.rides=D.rides.filter(x=>x.id!==id);save();render();}}:null);},
+  logRide(id){const l=id?D.log.find(x=>x.id===id):null;const b=bike();
+    form(l?"Edit ride log":"Log a ride",[{k:"date",label:"Date",type:"date",value:l?l.date:todayStr()},{k:"km",label:"Distance ridden (km)",type:"number",value:l?l.km:null},{k:"odo",label:"…or odometer now (km)",type:"number",value:null,hint:l?"":"Fill one. Odometer is more accurate: it sets the bike's km exactly."},{k:"rideId",label:"Which saved ride? (optional)",type:"select",value:l?l.rideId:"",options:[["","—"],...D.rides.map(r=>[r.id,r.name])]},{k:"note",label:"Note",type:"textarea",value:l?l.note:""}],
+    v=>{
+      if(l){const diff=(v.km||0)-(l.km||0);Object.assign(l,{date:v.date,km:v.km,rideId:v.rideId,note:v.note});if(diff){b.odo+=diff;}}
+      else{
+        let km=v.km;if(v.odo!=null){if(km==null)km=Math.max(0,v.odo-b.odo);b.odo=v.odo;}else if(km!=null)b.odo+=km;else return false;
+        b.odoDate=todayStr();if(v.odo!=null)b.note="";D.log.push({id:uid(),date:v.date||todayStr(),km,rideId:v.rideId,note:v.note});
+        if(v.rideId){const r=D.rides.find(x=>x.id===v.rideId);if(r)r.status="done";}
+      }
+      save();render();toast("Ride logged · odometer "+fmtKm(b.odo));},
+    l?{label:"Delete",fn:()=>{b.odo-=(l.km||0);D.log=D.log.filter(x=>x.id!==id);save();render();}}:null);},
+  weights(){const W=D.settings.funWeights;
+    form("What makes a ride fun?",FUN.map(([k,l])=>({k,label:l+" — importance (0–100)",type:"number",value:W[k]})),v=>{for(const k in v)if(v[k]!=null&&v[k]>=0)W[k]=v[k];save();render();});},
+  limits(){const L=D.settings.limits;
+    form("What's rideable?",[{k:"minTemp",label:"Minimum daytime high (°C)",type:"number",value:L.minTemp},{k:"maxRainProb",label:"Max rain chance (%)",type:"number",value:L.maxRainProb},{k:"maxRainMm",label:"Max rain amount (mm/day)",type:"number",step:"0.1",value:L.maxRainMm},{k:"maxWind",label:"Max wind (km/h)",type:"number",value:L.maxWind},{k:"maxGust",label:"Max gusts (km/h)",type:"number",value:L.maxGust}],
+    v=>{for(const k in v)if(v[k]!=null)L[k]=v[k];save();render();});},
+  home(){const h=D.settings.home;form("Home location",[{k:"where",label:"Town, or lat,lon",value:h?h.name:""}],async v=>{const g=await geocode(v.where);if(!g){toast("Couldn't find that place");return false;}D.settings.home=g;save();fetchForecast();});},
+  async syncSetup(){
+    form("Sync with GitHub",[{k:"token",label:"GitHub token (gist permission only)",type:"password",value:"",hint:"Create at github.com → Settings → Developer settings → Personal access tokens → Fine-grained → Account permissions → Gists: Read and write. It's stored only in this browser."}],
+    async v=>{if(!v.token)return false;try{await sync.connect(v.token);render();toast("Sync on");}catch(e){sync.disconnect();toast("Sync failed: "+e.message);return false;}});
+  },
+  unsync(){sync.disconnect();render();toast("Sync turned off on this device");},
+  exportJson(){navigator.clipboard.writeText(JSON.stringify(D,null,1)).then(()=>toast("Copied all data"),()=>toast("Couldn't copy"));},
+  importJson(){form("Import data",[{k:"j",label:"Paste exported data (replaces everything here)",type:"textarea",value:""}],v=>{try{const x=JSON.parse(v.j);if(!x.bikes)throw 0;D=x;normalize();save();render();toast("Imported");}catch(e){toast("That isn't valid Moto data");return false;}});},
+  refresh(){fetchForecast();},
+  setup(){
+    form("Set up your bike",[{k:"make",label:"Make",ph:"e.g. Suzuki"},{k:"model",label:"Model",ph:"e.g. GSX-8S"},{k:"year",label:"Year",type:"number"},{k:"odo",label:"Odometer (km)",type:"number",hint:"A rough number is fine; you can update it any time."},{k:"where",label:"Where you usually ride from",ph:"Town or city",hint:"Used only to fetch your forecast. Stored in this browser (and your private sync, if you turn it on)."}],
+    async v=>{
+      if(!v.model){toast("Add at least the model");return false;}
+      const b={id:"b1",name:v.model,make:v.make,model:v.model,year:v.year,odo:v.odo||0,odoDate:todayStr()};
+      if(v.where){try{const g=await geocode(v.where);if(g)D.settings.home=g;else toast("Couldn't find that place; set it later in Settings");}catch(e){toast("Place lookup failed; set it later in Settings");}}
+      const sv=servicesFor(b);D.bikes=[b];D.services=sv.list;D.scheduleSource=sv.src;
+      save();render();if(D.settings.home)fetchForecast();
+    });
+  },
+};
+
+// ===================== rendering =====================
+let tab=location.hash.replace("#","")||"today";
+const TABS=["today","garage","rides","weather","log","settings"];
+if(!TABS.includes(tab))tab="today";
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;location.hash=tab;render();window.scrollTo(0,0);});
+addEventListener("hashchange",()=>{const t=location.hash.replace("#","");if(TABS.includes(t)&&t!==tab){tab=t;render();}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const [a,arg]=b.dataset.act.split(":");if(act[a])act[a](arg);});
+
+const helmet=`<svg viewBox="0 0 200 160" fill="currentColor"><path d="M100 10c-50 0-85 35-88 80-1 16 10 28 26 28h60l14 20h48c12 0 20-9 20-20V88C180 42 148 10 100 10zm-6 44h66c8 0 12 6 12 12v18c0 6-5 10-11 10H90c-8 0-12-6-10-13l4-18c2-6 6-9 10-9z"/></svg>`;
+function dayCell(d,isBest){return `<div class="dayc${isBest?" best":""}" title="${esc(d.score.why.join(", ")||"All good")}"><div class="d">${esc(dayName(d.date))}</div><div class="ic">${WMO(d.code)}</div><div class="s s-${d.score.cls}">${d.score.s}</div><div class="tt">${Math.round(d.tmax)}° · ${d.rainProb}%</div></div>`;}
+function svcRows(list,compact){
+  if(!list.length)return `<div class="empty">Nothing here.</div>`;
+  return `<div class="list">${list.map(([s,st])=>`<div class="li"><div class="grow"><div class="t">${esc(s.name)}</div><div class="small muted">${esc(intervalText(s))}${s.lastKm!=null?" · last "+fmtKm(s.lastKm):""}${s.lastDate?" · "+esc(s.lastDate):""}</div></div><span class="chip ${st.k}">${esc(st.label)}</span>${compact?"":`<button class="btn sm" data-act="svcEdit:${s.id}">Edit</button>`}<button class="btn sm" data-act="svcDone:${s.id}">Done</button></div>`).join("")}</div>`;
+}
+function vToday(){
+  const b=bike(),bd=bestDay(),w=homeWeek();
+  const due=D.services.map(s=>[s,svcStatus(s)]).filter(x=>x[1].k==="over"||x[1].k==="soon").sort((a,c)=>a[1].rank-c[1].rank);
+  const unk=D.services.filter(s=>svcStatus(s).k==="unk").length;
+  const want=D.rides.filter(r=>r.status!=="done").sort((a,c)=>(c.fav?1:0)-(a.fav?1:0)).slice(0,5);
+  const hero=bd?`<div class="best${bd.day.score.s<40?" none":""}">${helmet}<div class="k">BEST DAY TO RIDE THIS WEEK · ${esc(homeName())}</div><div class="day">${esc(dayLong(bd.day.date))}</div><div class="why">${bd.day.score.word} · ${bd.day.score.s}/100 · ${Math.round(bd.day.tmax)}°, ${bd.day.rainProb}% rain, wind ${Math.round(bd.day.wind)} km/h${bd.day.score.why.length?"<br>Watch for: "+esc(bd.day.score.why.join(", ")):""}${bd.day.score.s<40?"<br><b>No day this week meets your limits.</b>":""}</div></div>`
+    :`<div class="best none">${helmet}<div class="k">BEST DAY TO RIDE THIS WEEK</div><div class="day">No forecast yet</div><button class="btn pri" data-act="refresh" style="margin-top:8px">Get forecast</button></div>`;
+  return `<div class="hero">${hero}
+   <div class="card odo"><div><div class="small muted">${esc([b.year,b.make,b.model].filter(Boolean).join(" "))}</div><div class="n">${fmtKm(b.odo)}</div><div class="small muted">updated ${esc(b.odoDate||"—")}${b.note?` · ${esc(b.note)}`:""}</div></div>
+   <div class="row" style="margin-top:12px"><button class="btn pri" data-act="logRide">＋ Log a ride</button><button class="btn" data-act="odo">Update km</button></div></div></div>
+   ${w?`<div class="card" style="margin-bottom:14px"><h3>This week at home<span class="sp"></span><span class="small muted">updated ${esc(new Date(D.forecast.fetchedAt).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}))}</span><button class="btn sm" data-act="refresh">Refresh</button></h3><div class="week">${w.days.map(d=>dayCell(d,bd&&d.date===bd.day.date)).join("")}</div></div>`:""}
+   ${(()=>{const br=bestRide();return br?`<div class="card" style="margin-bottom:14px;border-color:var(--acc)"><h3>🏍️ Best ride this week</h3><div style="font-family:var(--head);font-size:24px;font-weight:700">${esc(br.ride.name)} · ${esc(dayLong(br.day.date))}</div><div class="small muted">Go score ${br.go}/100 · weather ${br.wx.s}${br.fun!=null?` · fun ${br.fun}`:" · not rated yet"}${br.wx.why.length?" · "+esc(br.wx.why.join(", ")):""}${br.notes.length?" · "+esc(br.notes.join(", ")):""}</div></div>`:"";})()}
+   <div class="grid">
+    <div class="card"><h3>Maintenance due</h3>${due.length?svcRows(due,true):`<div class="empty">Nothing due. ${unk?`${unk} items still need their “last done” set — see Garage.`:""}</div>`}</div>
+    <div class="card"><h3>Rides on the list<span class="sp"></span><button class="btn sm" data-act="ride">＋ Add</button></h3>${want.length?`<div class="list">${want.map(rideLi).join("")}</div>`:`<div class="empty">No rides saved yet.</div>`}</div>
+   </div>`;
+}
+function rideLi(r){
+  const link=safeUrl(r.link),ph=safeUrl(r.photos);
+  const maps=r.lat!=null?`https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}`:"";
+  return `<div class="li"><div class="grow"><div class="t">${r.fav?"★ ":""}${esc(r.name)} ${funChip(r)}</div><div class="small muted">${esc(r.place||"no location")}${r.distance?` · ~${esc(r.distance)} km`:""}${r.status==="done"?" · done":""}</div>${r.notes?`<div class="small">${esc(r.notes)}</div>`:""}<div class="row small" style="margin-top:4px">${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Route ↗</a>`:maps?`<a href="${esc(maps)}" target="_blank" rel="noopener">Map ↗</a>`:""}${ph?`<a href="${esc(ph)}" target="_blank" rel="noopener">Photos ↗</a>`:""}</div></div><button class="btn sm" data-act="ride:${r.id}">Edit</button></div>`;
+}
+function vGarage(){
+  const b=bike();const all=D.services.map(s=>[s,svcStatus(s)]).sort((a,c)=>a[1].rank-c[1].rank);
+  const hist=[...D.history].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,15);
+  return `<div class="grid" style="margin-bottom:14px"><div class="card"><h3>${esc(b.name||"Bike")}<span class="sp"></span><button class="btn sm" data-act="bike">Edit</button></h3>
+    <div class="kv"><div><div class="small muted">Bike</div><div class="t">${esc([b.year,b.make,b.model].filter(Boolean).join(" "))}</div></div><div><div class="small muted">Odometer</div><div class="stat">${fmtKm(b.odo)}</div></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="odo">Update odometer</button></div>${b.note?`<div class="hint">${esc(b.note)}</div>`:""}</div></div>
+   <div class="card" style="margin-bottom:14px"><h3>Service schedule<span class="sp"></span><button class="btn sm" data-act="svcEdit">＋ Item</button></h3>
+    <div class="hint" style="margin-bottom:6px">Intervals come from the Suzuki GSX-8S owner's manual (Periodic Maintenance Chart). Tap <b>Done</b> after a service, or <b>Edit</b> to enter when it was last done. Not sure? Check your dealer service receipts.</div>${svcRows(all)}</div>
+   <div class="card"><h3>Service history</h3>${hist.length?`<div class="list">${hist.map(h=>`<div class="li"><div class="grow"><div class="t">${esc(h.name)}</div><div class="small muted">${esc(h.date)} · ${fmtKm(h.km)}${h.note?` · ${esc(h.note)}`:""}</div></div></div>`).join("")}</div>`:`<div class="empty">Nothing logged yet.</div>`}</div>`;
+}
+function vRides(){
+  const want=D.rides.filter(r=>r.status!=="done").sort((a,c)=>(c.fav?1:0)-(a.fav?1:0)),done=D.rides.filter(r=>r.status==="done");
+  return `<div class="row" style="margin-bottom:14px"><h2 style="font-size:26px;flex:1">Rides</h2><button class="btn pri" data-act="ride">＋ New ride</button></div>
+   <div class="grid"><div class="card"><h3>Want to ride (${want.length})</h3>${want.length?`<div class="list">${want.map(rideLi).join("")}</div>`:`<div class="empty">Add places you want to ride. Give each a location and it gets its own forecast.</div>`}</div>
+   <div class="card"><h3>Done (${done.length})</h3>${done.length?`<div class="list">${done.map(rideLi).join("")}</div>`:`<div class="empty">Rides you log against a saved ride move here.</div>`}</div></div>`;
+}
+function vWeather(){
+  const f=D.forecast,L=D.settings.limits;
+  const lim=`<div class="small muted">Rideable = high ≥ ${L.minTemp}°C, rain chance ≤ ${L.maxRainProb}%, rain ≤ ${L.maxRainMm} mm, wind ≤ ${L.maxWind} km/h, gusts ≤ ${L.maxGust} km/h, and dry roads by mid-morning. <a href="#" data-act="limits">Change</a></div>`;
+  if(!f)return `<div class="card"><h3>Ride forecast</h3>${lim}<p><button class="btn pri" data-act="refresh">Get forecast</button></p></div>`;
+  const days=(f.locations[0]||{days:[]}).days.map(d=>d.date);
+  return `<div class="card"><h3>Ride score by place<span class="sp"></span><button class="btn sm" data-act="refresh">Refresh</button></h3>${lim}
+   <div class="scroll" style="margin-top:10px"><table class="wx"><thead><tr><th class="l">Place</th>${days.map(d=>`<th>${esc(dayName(d))}<br>${parseDay(d).getDate()}</th>`).join("")}</tr></thead><tbody>
+   ${f.locations.map(l=>{const ride=D.rides.find(r=>r.id===l.id);return `<tr><td class="l">${esc(l.name)}${ride&&funScore(ride)!=null?`<br><span class="small muted">fun ${funScore(ride)}</span>`:""}</td>${l.days.map(d=>{const s=scoreDay(d,L);const g=ride?rideDay(ride,d):null;const v=g?g.go:s.s;const cls=v>=80?"great":v>=60?"good":v>=40?"iffy":"no";const why=[...s.why,...(g?g.notes:[])];return `<td class="s-${cls}" title="${esc((g&&g.fun!=null?`Go ${g.go} = weather ${s.s} + fun ${g.fun}. `:"")+(why.join(", ")||"All good"))}">${v}<small>${WMO(d.code)} ${Math.round(d.tmax)}°</small></td>`;}).join("")}</tr>`;}).join("")}
+   </tbody></table></div><div class="hint">Home shows the weather score; rides show a <b>go score</b> (60% weather, 40% that ride's fun score, minus weekend traffic if flagged). Out of 100: <b>80+</b> great · <b>60+</b> good · <b>40+</b> iffy · below 40 no. Hover or long-press a cell to see why. Forecast from Open-Meteo, fetched ${esc(new Date(f.fetchedAt).toLocaleString())}.</div></div>`;
+}
+function vLog(){
+  const lg=[...D.log].sort((a,c)=>c.date.localeCompare(a.date));const y=String(new Date().getFullYear());
+  const yr=lg.filter(l=>l.date.startsWith(y));const km=yr.reduce((a,l)=>a+(l.km||0),0);
+  return `<div class="row" style="margin-bottom:14px"><h2 style="font-size:26px;flex:1">Ride log</h2><button class="btn pri" data-act="logRide">＋ Log a ride</button></div>
+   <div class="grid" style="margin-bottom:14px"><div class="card"><div class="kv"><div><div class="small muted">Rides in ${y}</div><div class="stat">${yr.length}</div></div><div><div class="small muted">Km in ${y}</div><div class="stat">${fmtKm(km)}</div></div><div><div class="small muted">Odometer</div><div class="stat">${fmtKm(bike().odo)}</div></div></div></div></div>
+   <div class="card">${lg.length?`<div class="list">${lg.map(l=>{const r=D.rides.find(x=>x.id===l.rideId);return `<div class="li"><div class="grow"><div class="t">${esc(dayLong(l.date))}${r?` · ${esc(r.name)}`:""}</div><div class="small muted">${fmtKm(l.km)}${l.note?` · ${esc(l.note)}`:""}</div></div><button class="btn sm" data-act="logRide:${l.id}">Edit</button></div>`;}).join("")}</div>`:`<div class="empty">No rides logged. Logging a ride adds its km to the odometer, which keeps service reminders accurate.</div>`}</div>`;
+}
+function vSettings(){
+  const L=D.settings.limits,gu=LS.get("moto:gisturl");
+  return `<div class="grid">
+   <div class="card"><h3>Rideable limits</h3><div class="small">High ≥ ${L.minTemp}°C · rain chance ≤ ${L.maxRainProb}% · rain ≤ ${L.maxRainMm} mm · wind ≤ ${L.maxWind} km/h · gusts ≤ ${L.maxGust} km/h</div><p><button class="btn" data-act="limits">Edit limits</button></p></div>
+   <div class="card"><h3>Fun score weights</h3><div class="small">${FUN.map(([k,l])=>`${l} ${D.settings.funWeights[k]}`).join(" · ")}</div><div class="hint">Each ride's 1–5 ratings are weighted by these to give a 0–100 fun score. The best ride combines 60% weather and 40% fun.</div><p><button class="btn" data-act="weights">Edit weights</button></p></div>
+   <div class="card"><h3>Home location</h3><div class="small">${esc(homeName())}</div><p><button class="btn" data-act="home">Change</button></p></div>
+   <div class="card"><h3>Sync between devices</h3>${sync.on()?`<div class="small">On. Data is in a secret GitHub gist${safeUrl(gu)?` (<a href="${esc(gu)}" target="_blank" rel="noopener">open</a>)`:""}. Use the same token on your other devices to connect them.</div><p class="row"><button class="btn" data-act="unsync">Turn off on this device</button></p>`:`<div class="small">Off — data is only in this browser. Connect a GitHub token to sync your PC and phone through a private (secret) gist. The gist also holds SUMMARY.md, a plain summary an AI assistant can read.</div><p><button class="btn pri" data-act="syncSetup">Set up sync</button></p>`}</div>
+   <div class="card"><h3>Backup</h3><div class="small">Copy all data as JSON, or paste a backup back in.</div><p class="row"><button class="btn" data-act="exportJson">Copy data</button><button class="btn" data-act="importJson">Import…</button></p></div>
+  </div>`;
+}
+function vWelcome(){
+  return `<div class="best none" style="margin-bottom:14px">${helmet}<div class="k">WELCOME TO MOTO·LOG</div><div class="day">Your bike, your weather, your rides.</div><div class="why">Best day to ride this week, a service schedule that tells you what's due, and a log that keeps the odometer honest.</div></div>
+   <div class="grid"><div class="card"><h3>New here?</h3><div class="small muted">Add your bike and home area. Everything stays in this browser unless you turn on sync.</div><p><button class="btn pri" data-act="setup">Set up my bike</button></p></div>
+   <div class="card"><h3>Already set up on another device?</h3><div class="small muted">Connect the same GitHub token and your data comes across.</div><p><button class="btn" data-act="syncSetup">Connect sync</button></p></div></div>`;
+}
+function render(){
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  if(!D.bikes.length){$("#main").innerHTML=vWelcome();return;}
+  $("#main").innerHTML={today:vToday,garage:vGarage,rides:vRides,weather:vWeather,log:vLog,settings:vSettings}[tab]();
+}
+// "Change" link inside text shouldn't jump
+document.addEventListener("click",e=>{if(e.target.matches('a[data-act]'))e.preventDefault();},true);
+
+// ===================== start =====================
+load();render();
+if(sync.on()){setDot("busy","Syncing…");sync.pull().then(()=>{maybeForecast();});}else maybeForecast();
+function maybeForecast(){if(!D.settings.home||!D.bikes.length)return;const f=D.forecast;if(!f||Date.now()-new Date(f.fetchedAt)>3*3600e3||f.locations[0]?.days?.[0]?.date<todayStr())fetchForecast();}
+}
+</script>
+</body>
+</html>
