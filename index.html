@@ -458,7 +458,7 @@ const act={
   importJson(){form("Import data",[{k:"j",label:"Paste exported data (replaces everything here)",type:"textarea",value:""}],v=>{try{const x=JSON.parse(v.j);if(!x.bikes)throw 0;D=x;normalize();save();render();toast("Imported");}catch(e){toast("That isn't valid Moto data");return false;}});},
   refresh(){fetchForecast();},
   setup(){
-    form("Set up your bike",[{k:"make",label:"Make",ph:"e.g. Suzuki"},{k:"model",label:"Model",ph:"e.g. GSX-8S"},{k:"year",label:"Year",type:"number"},{k:"odo",label:"Odometer (km)",type:"number",hint:"A rough number is fine; you can update it any time."},{k:"where",label:"Where you usually ride from",ph:"Town or city",hint:"Used only to fetch your forecast. Stored in this browser (and your private sync, if you turn it on)."}],
+    form("Set up your bike",[{k:"make",label:"Make",ph:"e.g. Honda"},{k:"model",label:"Model",ph:"e.g. Super Cub"},{k:"year",label:"Year",type:"number"},{k:"odo",label:"Odometer (km)",type:"number",hint:"A rough number is fine; you can update it any time."},{k:"where",label:"Where you usually ride from",ph:"Town or city",hint:"Used only to fetch your forecast. Stored in this browser (and your private sync, if you turn it on)."}],
     async v=>{
       if(!v.model){toast("Add at least the model");return false;}
       const b={id:"b1",name:v.model,make:v.make,model:v.model,year:v.year,odo:v.odo||0,odoDate:todayStr()};
