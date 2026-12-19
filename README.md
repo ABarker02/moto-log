@@ -7,7 +7,8 @@ A personal motorcycle app that plans rides, scores the week's riding weather and
 - **Rides:** places you want to ride. Give each a location and it gets its own forecast.
 - **Weather:** a 0–100 ride score for each place and day, based on your own limits for temperature, rain, wind, gusts and wet morning roads.
 - **Fun score:** rate each ride 1–5 for curves, scenery, quiet roads and road surface, and weight what matters to you. The app combines it with that place's weather (60% weather, 40% fun, with a weekend-traffic penalty if flagged) to pick the **best ride this week**.
-- **Log:** logging a ride adds its km to the odometer, which keeps service reminders accurate.
+- **Hourly + daylight:** tap any day for its rideable window, rain times, temperature range, wind and sunrise to sunset.
+- **Log + stats:** logging a ride adds its km to the odometer. The Log tab shows km per month, totals, average and longest ride, and the routes you ride most.
 
 Weather comes from [Open-Meteo](https://open-meteo.com), which is free and needs no API key.
 

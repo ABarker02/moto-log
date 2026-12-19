@@ -85,6 +85,20 @@ main.wrap{padding-top:28px;padding-bottom:30px}
 .dayc .s{font-family:var(--head);font-weight:700;font-size:18px;border-radius:6px;margin:2px auto;max-width:46px}
 @media(max-width:500px){.dayc{padding:6px 1px}.dayc .s{font-size:15px}.dayc .tt{font-size:10px}.best .day{font-size:36px}}
 .dayc .tt{font-size:11px;color:var(--mute)}
+.dayc{cursor:pointer}.dayc:hover{border-color:var(--line)}
+.insight{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.insight div{background:var(--card2);border-radius:10px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column}
+.insight b{font-size:11px;color:var(--mute);font-weight:600}
+table.hrs{width:100%;border-collapse:collapse;font-size:13px}
+table.hrs th{font-size:11px;color:var(--mute);text-align:left;padding:4px 6px}
+table.hrs td{padding:5px 6px;border-top:1px solid var(--line)}
+table.hrs tr.ok td{background:color-mix(in srgb,var(--great) 18%,transparent)}
+table.hrs tr.night td{opacity:.55}
+.bars{display:flex;align-items:flex-end;gap:6px;height:140px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
+.bars i{display:block;width:100%;background:var(--acc);border-radius:5px 5px 0 0;min-height:2px}
+.bars b{font-weight:600;color:var(--ink);font-size:11px;margin-bottom:2px}
+.dayc .sun{margin-top:2px;white-space:nowrap}
 .s-great{background:var(--great);color:#04170c}.s-good{background:var(--good);color:#132000}.s-iffy{background:var(--iffy);color:#2a1a00}.s-no{background:var(--no);color:#fff}
 /* weather table */
 .scroll{overflow-x:auto}
@@ -256,6 +270,8 @@ function bestRide(){
 const funChip=r=>{const f=funScore(r);return f==null?"":`<span class="chip ${f>=75?"ok":f>=50?"soon":"unk"}" title="Fun score">Fun ${f}</span>`;};
 
 // ===================== weather =====================
+const hm=t=>t?String(t).slice(11,16):"";
+const dayHrs=d=>d.daylight!=null?(d.daylight/3600).toFixed(1)+" h":"";
 const WMO=c=>c==null?"":c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=57?"🌦️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌧️":c<=86?"🌨️":"⛈️";
 function scoreDay(d,L){
   let s=100;const why=[];
@@ -281,7 +297,7 @@ async function fetchForecast(){
   try{
     const out={fetchedAt:new Date().toISOString(),locations:[]};
     for(const l of locs){
-      const u=`https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&hourly=precipitation&past_days=1&forecast_days=7&timezone=auto`;
+      const u=`https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration&hourly=precipitation,precipitation_probability,temperature_2m,wind_speed_10m,weather_code,is_day&past_days=1&forecast_days=7&timezone=auto`;
       const r=await fetch(u);if(!r.ok)throw new Error("weather service "+r.status);
       const j=await r.json();
       const hp={};(j.hourly.time||[]).forEach((t,i)=>hp[t]=j.hourly.precipitation[i]||0);
@@ -290,13 +306,27 @@ async function fetchForecast(){
         if(t<todayStr())return;
         const prev=new Date(parseDay(t)-864e5);const ps=`${prev.getFullYear()}-${pad(prev.getMonth()+1)}-${pad(prev.getDate())}`;
         let wet=0;for(let h=20;h<24;h++)wet+=hp[`${ps}T${pad(h)}:00`]||0;for(let h=0;h<=10;h++)wet+=hp[`${t}T${pad(h)}:00`]||0;
-        days.push({date:t,code:j.daily.weather_code[i],tmax:j.daily.temperature_2m_max[i],tmin:j.daily.temperature_2m_min[i],rainSum:j.daily.precipitation_sum[i]||0,rainProb:j.daily.precipitation_probability_max[i]??0,wind:j.daily.wind_speed_10m_max[i]||0,gust:j.daily.wind_gusts_10m_max[i]||0,wetMorning:Math.round(wet*10)/10});
+        days.push({date:t,code:j.daily.weather_code[i],tmax:j.daily.temperature_2m_max[i],tmin:j.daily.temperature_2m_min[i],rainSum:j.daily.precipitation_sum[i]||0,rainProb:j.daily.precipitation_probability_max[i]??0,wind:j.daily.wind_speed_10m_max[i]||0,gust:j.daily.wind_gusts_10m_max[i]||0,wetMorning:Math.round(wet*10)/10,sunrise:(j.daily.sunrise||[])[i]||null,sunset:(j.daily.sunset||[])[i]||null,daylight:(j.daily.daylight_duration||[])[i]??null});
       });
-      out.locations.push({id:l.id,name:l.name,days:days.slice(0,7)});
+      const H=j.hourly,hours={};
+      (H.time||[]).forEach((t,i)=>{const dd=t.slice(0,10);if(dd<todayStr())return;(hours[dd]=hours[dd]||[]).push([+t.slice(11,13),Math.round(H.temperature_2m[i]),H.precipitation_probability[i]??0,Math.round((H.precipitation[i]||0)*10)/10,Math.round(H.wind_speed_10m[i]||0),H.weather_code[i],H.is_day[i]]);});
+      out.locations.push({id:l.id,name:l.name,days:days.slice(0,7),hours});
     }
     D.forecast=out;save();render();toast("Forecast updated");
     if(!sync.on())setDot("","Local only");
   }catch(e){setDot("err","Forecast failed");toast("Couldn't get the forecast: "+e.message);}
+}
+// ---- hourly: rideable windows and ranges ----
+const hrOK=(h,L)=>h[6]===1&&h[3]<0.2&&h[2]<=L.maxRainProb&&h[1]>=L.minTemp&&h[4]<=L.maxWind;
+function spans(hours,test){const out=[];let st=null,prev=null;for(const h of hours){if(test(h)){if(st==null)st=h[0];prev=h[0];}else if(st!=null){out.push([st,prev+1]);st=null;}}if(st!=null)out.push([st,prev+1]);return out;}
+const hh=n=>pad(n%24)+":00";
+const spanTxt=sp=>sp.map(([a,b])=>`${hh(a)}–${hh(b)}`).join(", ");
+function dayInsight(loc,date){
+  const hrs=(loc.hours||{})[date];if(!hrs||!hrs.length)return null;const L=D.settings.limits;
+  const ok=spans(hrs,h=>hrOK(h,L)),wet=spans(hrs,h=>h[3]>=0.2||h[2]>=60),day=hrs.filter(h=>h[6]===1);
+  let best=null;for(const sp of ok)if(!best||sp[1]-sp[0]>best[1]-best[0])best=sp;
+  const t=day.length?[Math.min(...day.map(h=>h[1])),Math.max(...day.map(h=>h[1]))]:null;
+  return {hrs,ok,wet,best,t,windMax:day.length?Math.max(...day.map(h=>h[4])):null};
 }
 function homeWeek(){
   const f=D.forecast;if(!f)return null;
@@ -320,7 +350,7 @@ function summaryMd(){
   const bd=bestDay();
   out.push(`## Ride weather (${homeName()})`);
   if(bd){out.push(`- **Best day: ${dayLong(bd.day.date)} — ${bd.day.score.word} (${bd.day.score.s}/100)**${bd.day.score.why.length?" · "+bd.day.score.why.join(", "):""}`);
-    homeWeek().days.forEach(d=>out.push(`- ${dayLong(d.date)}: ${d.score.word} ${d.score.s}/100 · ${Math.round(d.tmax)}°/${Math.round(d.tmin)}° · ${d.rainProb}% rain, ${d.rainSum.toFixed(1)} mm · wind ${Math.round(d.wind)} gusts ${Math.round(d.gust)} km/h`));
+    homeWeek().days.forEach(d=>out.push(`- ${dayLong(d.date)}: ${d.score.word} ${d.score.s}/100 · ${Math.round(d.tmax)}°/${Math.round(d.tmin)}° · ${d.rainProb}% rain, ${d.rainSum.toFixed(1)} mm · wind ${Math.round(d.wind)} gusts ${Math.round(d.gust)} km/h${d.sunrise?` · daylight ${hm(d.sunrise)}–${hm(d.sunset)}`:""}${(()=>{const i=dayInsight(homeWeek().loc,d.date);return i?` · rideable ${i.ok.length?spanTxt(i.ok):"none"}${i.wet.length?` · rain ${spanTxt(i.wet)}`:""}`:"";})()}`));
     out.push(`- _Forecast fetched ${new Date(D.forecast.fetchedAt).toLocaleString()}. Open the app to refresh._`);}
   else out.push(`- No forecast yet.`);
   out.push(`- Limits: ≥${L.minTemp}°C, rain chance ≤${L.maxRainProb}%, rain ≤${L.maxRainMm} mm, wind ≤${L.maxWind} km/h, gusts ≤${L.maxGust} km/h`,``);
@@ -493,6 +523,24 @@ const act={
   exportJson(){navigator.clipboard.writeText(JSON.stringify(D,null,1)).then(()=>toast("Copied all data"),()=>toast("Couldn't copy"));},
   importJson(){form("Import data",[{k:"j",label:"Paste exported data (replaces everything here)",type:"textarea",value:""}],v=>{try{const x=JSON.parse(v.j);if(!x.bikes)throw 0;D=x;normalize();save();render();toast("Imported");}catch(e){toast("That isn't valid Moto data");return false;}});},
   refresh(){fetchForecast();},
+  hours(arg){const [lid,date]=arg.split("|");const f=D.forecast;const loc=f&&f.locations.find(l=>l.id===lid);if(!loc)return;
+    const d=loc.days.find(x=>x.date===date);const ins=dayInsight(loc,date);
+    if(!ins){toast("No hourly detail yet: tap Refresh on the forecast");return;}
+    const L=D.settings.limits;const sc=scoreDay(d,L);
+    const rows=ins.hrs.filter(h=>h[6]===1||(h[0]>=6&&h[0]<=21));
+    $("#mbox").innerHTML=`<h2>${esc(dayLong(date))}</h2><div class="small muted" style="margin-bottom:10px">${esc(loc.name)} · ${sc.word} ${sc.s}/100</div>
+     <div class="insight">
+      <div><b>Best window</b><span>${ins.best?`${hh(ins.best[0])}–${hh(ins.best[1])} (${ins.best[1]-ins.best[0]} h)`:"None meets your limits"}</span></div>
+      <div><b>Rideable</b><span>${ins.ok.length?spanTxt(ins.ok):"—"}</span></div>
+      <div><b>Rain</b><span>${ins.wet.length?spanTxt(ins.wet):"Dry all day"}</span></div>
+      <div><b>Temperature</b><span>${ins.t?`${ins.t[0]}° to ${ins.t[1]}° in daylight`:"—"}</span></div>
+      <div><b>Daylight</b><span>${d&&d.sunrise?`${hm(d.sunrise)}–${hm(d.sunset)} (${dayHrs(d)})`:"—"}</span></div>
+      <div><b>Wind</b><span>${ins.windMax!=null?`up to ${ins.windMax} km/h`:"—"}</span></div></div>
+     <div class="scroll"><table class="hrs"><thead><tr><th>Time</th><th></th><th>Temp</th><th>Rain</th><th>mm</th><th>Wind</th></tr></thead><tbody>
+     ${rows.map(h=>`<tr class="${hrOK(h,L)?"ok":""}${h[6]?"":" night"}"><td>${hh(h[0])}</td><td>${h[6]?WMO(h[5]):"🌙"}</td><td>${h[1]}°</td><td>${h[2]}%</td><td>${h[3]||""}</td><td>${h[4]}</td></tr>`).join("")}
+     </tbody></table></div><div class="hint">Green rows are daylight hours that meet your limits. Wind in km/h.</div>
+     <div class="row" style="margin-top:14px"><span style="flex:1"></span><button class="btn pri" id="mClose">Close</button></div>`;
+    $("#modal").classList.add("on");$("#mClose").onclick=closeModal;},
   pal(k){document.documentElement.dataset.pal=k;LS.set("moto:pal",k);render();},
   setup(){
     form("Set up your bike",[{k:"make",label:"Make",ph:"e.g. Honda"},{k:"model",label:"Model",ph:"e.g. Super Cub"},{k:"year",label:"Year",type:"number",...YEAR},{k:"odo",label:"Odometer (km)",type:"number",hint:"A rough number is fine; you can update it any time."},{k:"where",label:"Where you usually ride from",ph:"Town or city",hint:"Used only to fetch your forecast. Stored in this browser (and your private sync, if you turn it on)."}],
@@ -515,7 +563,7 @@ addEventListener("hashchange",()=>{const t=location.hash.replace("#","");if(TABS
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const [a,arg]=b.dataset.act.split(":");if(act[a])act[a](arg);});
 
 const helmet=`<svg viewBox="0 0 200 160" fill="currentColor"><path d="M100 10c-50 0-85 35-88 80-1 16 10 28 26 28h60l14 20h48c12 0 20-9 20-20V88C180 42 148 10 100 10zm-6 44h66c8 0 12 6 12 12v18c0 6-5 10-11 10H90c-8 0-12-6-10-13l4-18c2-6 6-9 10-9z"/></svg>`;
-function dayCell(d,isBest){return `<div class="dayc${isBest?" best":""}" title="${esc(d.score.why.join(", ")||"All good")}"><div class="d">${esc(dayName(d.date))}</div><div class="ic">${WMO(d.code)}</div><div class="s s-${d.score.cls}">${d.score.s}</div><div class="tt">${Math.round(d.tmax)}° · ${d.rainProb}%</div></div>`;}
+function dayCell(d,isBest,lid){return `<div class="dayc${isBest?" best":""}" data-act="hours:${esc((lid||"home")+"|"+d.date)}" title="${esc(d.score.why.join(", ")||"All good")}"><div class="d">${esc(dayName(d.date))}</div><div class="ic">${WMO(d.code)}</div><div class="s s-${d.score.cls}">${d.score.s}</div><div class="tt">${Math.round(d.tmax)}° · ${d.rainProb}%</div>${d.sunrise?`<div class="tt sun">☀ ${hm(d.sunrise)}–${hm(d.sunset)}</div>`:""}</div>`;}
 function svcRows(list,compact){
   if(!list.length)return `<div class="empty">Nothing here.</div>`;
   return `<div class="list">${list.map(([s,st])=>`<div class="li"><div class="grow"><div class="t">${esc(s.name)}</div><div class="small muted">${esc(intervalText(s))}${s.lastKm!=null?" · last "+fmtKm(s.lastKm):""}${s.lastDate?" · "+esc(s.lastDate):""}</div></div><span class="chip ${st.k}">${esc(st.label)}</span>${compact?"":`<button class="btn sm" data-act="svcEdit:${s.id}">Edit</button>`}<button class="btn sm" data-act="svcDone:${s.id}">Done</button></div>`).join("")}</div>`;
@@ -525,12 +573,12 @@ function vToday(){
   const due=svcs().map(s=>[s,svcStatus(s)]).filter(x=>x[1].k==="over"||x[1].k==="soon").sort((a,c)=>a[1].rank-c[1].rank);
   const unk=svcs().filter(s=>svcStatus(s).k==="unk").length;
   const want=D.rides.filter(r=>r.status!=="done").sort((a,c)=>(c.fav?1:0)-(a.fav?1:0)).slice(0,5);
-  const hero=bd?`<div class="best${bd.day.score.s<40?" none":""}">${helmet}<div class="k">BEST DAY TO RIDE THIS WEEK · ${esc(homeName())}</div><div class="day">${esc(dayLong(bd.day.date))}</div><div class="why">${bd.day.score.word} · ${bd.day.score.s}/100 · ${Math.round(bd.day.tmax)}°, ${bd.day.rainProb}% rain, wind ${Math.round(bd.day.wind)} km/h${bd.day.score.why.length?"<br>Watch for: "+esc(bd.day.score.why.join(", ")):""}${bd.day.score.s<40?"<br><b>No day this week meets your limits.</b>":""}</div></div>`
+  const hero=bd?`<div class="best${bd.day.score.s<40?" none":""}">${helmet}<div class="k">BEST DAY TO RIDE THIS WEEK · ${esc(homeName())}</div><div class="day">${esc(dayLong(bd.day.date))}</div><div class="why">${bd.day.score.word} · ${bd.day.score.s}/100 · ${Math.round(bd.day.tmax)}°, ${bd.day.rainProb}% rain, wind ${Math.round(bd.day.wind)} km/h${(()=>{const i=dayInsight(bd.loc,bd.day.date);return i&&i.best?`<br>Best window ${hh(i.best[0])}–${hh(i.best[1])}`:"";})()}${bd.day.sunrise?` · daylight ${hm(bd.day.sunrise)}–${hm(bd.day.sunset)}`:""}${bd.day.score.why.length?"<br>Watch for: "+esc(bd.day.score.why.join(", ")):""}${bd.day.score.s<40?"<br><b>No day this week meets your limits.</b>":""}</div></div>`
     :`<div class="best none">${helmet}<div class="k">BEST DAY TO RIDE THIS WEEK</div><div class="day">No forecast yet</div><button class="btn pri" data-act="refresh" style="margin-top:8px">Get forecast</button></div>`;
   return `<div class="hero">${hero}
    <div class="card odo"><div><div class="small muted">${esc([b.year,b.make,b.model].filter(Boolean).join(" "))}</div><div class="n">${fmtKm(b.odo)}</div><div class="small muted">updated ${esc(b.odoDate||"—")}${b.note?` · ${esc(b.note)}`:""}</div></div>
    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="logRide">＋ Log a ${tripWord(bike())}</button><button class="btn" data-act="odo">Update km</button></div></div></div>
-   ${w?`<div class="card" style="margin-bottom:14px"><h3>This week at home<span class="sp"></span><span class="small muted">updated ${esc(new Date(D.forecast.fetchedAt).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}))}</span><button class="btn sm" data-act="refresh">Refresh</button></h3><div class="week">${w.days.map(d=>dayCell(d,bd&&d.date===bd.day.date)).join("")}</div></div>`:""}
+   ${w?`<div class="card" style="margin-bottom:14px"><h3>This week at home<span class="sp"></span><span class="small muted">updated ${esc(new Date(D.forecast.fetchedAt).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}))}</span><button class="btn sm" data-act="refresh">Refresh</button></h3><div class="week">${w.days.map(d=>dayCell(d,bd&&d.date===bd.day.date,w.loc.id)).join("")}</div><div class="hint">Tap a day for hour-by-hour: rideable window, rain times, temperature range and daylight.</div></div>`:""}
    ${(()=>{const br=bestRide();return br?`<div class="card" style="margin-bottom:14px;border-color:var(--acc)"><h3>🏍️ Best ride this week</h3><div style="font-family:var(--head);font-size:24px;font-weight:700">${esc(br.ride.name)} · ${esc(dayLong(br.day.date))}</div><div class="small muted">Go score ${br.go}/100 · weather ${br.wx.s}${br.fun!=null?` · fun ${br.fun}`:" · not rated yet"}${br.wx.why.length?" · "+esc(br.wx.why.join(", ")):""}${br.notes.length?" · "+esc(br.notes.join(", ")):""}</div></div>`:"";})()}
    <div class="grid">
     <div class="card"><h3>Maintenance due</h3>${due.length?svcRows(due,true):`<div class="empty">Nothing due. ${unk?`${unk} items still need their “last done” set — see Garage.`:""}</div>`}</div>
@@ -565,14 +613,34 @@ function vWeather(){
   const days=(f.locations[0]||{days:[]}).days.map(d=>d.date);
   return `<div class="card"><h3>Ride score by place<span class="sp"></span><button class="btn sm" data-act="refresh">Refresh</button></h3>${lim}
    <div class="scroll" style="margin-top:10px"><table class="wx"><thead><tr><th class="l">Place</th>${days.map(d=>`<th>${esc(dayName(d))}<br>${parseDay(d).getDate()}</th>`).join("")}</tr></thead><tbody>
-   ${f.locations.map(l=>{const ride=D.rides.find(r=>r.id===l.id);return `<tr><td class="l">${esc(l.name)}${ride&&funScore(ride)!=null?`<br><span class="small muted">fun ${funScore(ride)}</span>`:""}</td>${l.days.map(d=>{const s=scoreDay(d,L);const g=ride?rideDay(ride,d):null;const v=g?g.go:s.s;const cls=v>=80?"great":v>=60?"good":v>=40?"iffy":"no";const why=[...s.why,...(g?g.notes:[])];return `<td class="s-${cls}" title="${esc((g&&g.fun!=null?`Go ${g.go} = weather ${s.s} + fun ${g.fun}. `:"")+(why.join(", ")||"All good"))}">${v}<small>${WMO(d.code)} ${Math.round(d.tmax)}°</small></td>`;}).join("")}</tr>`;}).join("")}
-   </tbody></table></div><div class="hint">Home shows the weather score; rides show a <b>go score</b> (60% weather, 40% that ride's fun score, minus weekend traffic if flagged). Out of 100: <b>80+</b> great · <b>60+</b> good · <b>40+</b> iffy · below 40 no. Hover or long-press a cell to see why. Forecast from Open-Meteo, fetched ${esc(new Date(f.fetchedAt).toLocaleString())}.</div></div>`;
+   ${f.locations.map(l=>{const ride=D.rides.find(r=>r.id===l.id);return `<tr><td class="l">${esc(l.name)}${ride&&funScore(ride)!=null?`<br><span class="small muted">fun ${funScore(ride)}</span>`:""}</td>${l.days.map(d=>{const s=scoreDay(d,L);const g=ride?rideDay(ride,d):null;const v=g?g.go:s.s;const cls=v>=80?"great":v>=60?"good":v>=40?"iffy":"no";const why=[...s.why,...(g?g.notes:[])];return `<td class="s-${cls}" style="cursor:pointer" data-act="hours:${esc(l.id+"|"+d.date)}" title="${esc((g&&g.fun!=null?`Go ${g.go} = weather ${s.s} + fun ${g.fun}. `:"")+(why.join(", ")||"All good"))}">${v}<small>${WMO(d.code)} ${Math.round(d.tmax)}°</small></td>`;}).join("")}</tr>`;}).join("")}
+   </tbody></table></div><div class="hint">Home shows the weather score; rides show a <b>go score</b> (60% weather, 40% that ride's fun score, minus weekend traffic if flagged). Out of 100: <b>80+</b> great · <b>60+</b> good · <b>40+</b> iffy · below 40 no. Tap a cell for hour-by-hour detail. Forecast from Open-Meteo, fetched ${esc(new Date(f.fetchedAt).toLocaleString())}.</div></div>`;
+}
+function statsHtml(lg){
+  if(!lg.length)return "";
+  const now=new Date(),months=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push(`${d.getFullYear()}-${pad(d.getMonth()+1)}`);}
+  const byM=months.map(m=>lg.filter(l=>l.date.startsWith(m)).reduce((a,l)=>a+(l.km||0),0));const mx=Math.max(1,...byM);
+  const all=lg.reduce((a,l)=>a+(l.km||0),0),withKm=lg.filter(l=>l.km);
+  const longest=withKm.reduce((a,l)=>!a||l.km>a.km?l:a,null);
+  const cnt={};lg.forEach(l=>{if(l.rideId)cnt[l.rideId]=(cnt[l.rideId]||0)+1;});
+  const top=Object.entries(cnt).sort((a,c)=>c[1]-a[1]).slice(0,3).map(([id,n])=>{const r=D.rides.find(x=>x.id===id);return r?`${esc(r.name)} ×${n}`:null;}).filter(Boolean);
+  const mon=["J","F","M","A","M","J","J","A","S","O","N","D"];
+  const busiest=months[byM.indexOf(Math.max(...byM))];
+  return `<div class="grid" style="margin-bottom:14px">
+   <div class="card"><h3>Last 12 months</h3><div class="bars">${months.map((m,i)=>`<div title="${esc(m)}: ${fmtKm(byM[i])}"><b>${byM[i]?Math.round(byM[i]):""}</b><i style="height:${Math.round(byM[i]/mx*100)}%"></i>${mon[+m.slice(5)-1]}</div>`).join("")}</div><div class="hint">km per month</div></div>
+   <div class="card"><h3>All-time stats</h3><div class="kv">
+    <div><div class="small muted">Logged km</div><div class="stat">${fmtKm(all)}</div></div>
+    <div><div class="small muted">${tripWord(bike())==="drive"?"Drives":"Rides"}</div><div class="stat">${lg.length}</div></div>
+    <div><div class="small muted">Average</div><div class="stat">${withKm.length?fmtKm(all/withKm.length):"—"}</div></div>
+    <div><div class="small muted">Longest</div><div class="stat">${longest?fmtKm(longest.km):"—"}</div><div class="small muted">${longest?esc(longest.date):""}</div></div></div>
+    <div class="small" style="margin-top:10px">${Math.max(...byM)?`Busiest month: <b>${esc(new Date(busiest+"-01T12:00").toLocaleDateString(undefined,{month:"long",year:"numeric"}))}</b>`:""}${top.length?` · Most ridden: ${top.join(", ")}`:""}</div></div></div>`;
 }
 function vLog(){
   const lg=D.log.filter(l=>l.bikeId===bike().id).sort((a,c)=>c.date.localeCompare(a.date));const y=String(new Date().getFullYear());
   const yr=lg.filter(l=>l.date.startsWith(y));const km=yr.reduce((a,l)=>a+(l.km||0),0);
   return `<div class="row" style="margin-bottom:14px"><h2 style="font-size:26px;flex:1">${esc(vName(bike()))} log</h2><button class="btn pri" data-act="logRide">＋ Log a ${tripWord(bike())}</button></div>
    <div class="grid" style="margin-bottom:14px"><div class="card"><div class="kv"><div><div class="small muted">${tripWord(bike())==="drive"?"Drives":"Rides"} in ${y}</div><div class="stat">${yr.length}</div></div><div><div class="small muted">Km in ${y}</div><div class="stat">${fmtKm(km)}</div></div><div><div class="small muted">Odometer</div><div class="stat">${fmtKm(bike().odo)}</div></div></div></div></div>
+   ${statsHtml(lg)}
    <div class="card">${lg.length?`<div class="list">${lg.map(l=>{const r=D.rides.find(x=>x.id===l.rideId);return `<div class="li"><div class="grow"><div class="t">${esc(dayLong(l.date))}${r?` · ${esc(r.name)}`:""}</div><div class="small muted">${fmtKm(l.km)}${l.note?` · ${esc(l.note)}`:""}</div></div><button class="btn sm" data-act="logRide:${l.id}">Edit</button></div>`;}).join("")}</div>`:`<div class="empty">No rides logged. Logging a ride adds its km to the odometer, which keeps service reminders accurate.</div>`}</div>`;
 }
 function vSettings(){
@@ -607,7 +675,7 @@ document.addEventListener("click",e=>{if(e.target.matches('a[data-act]'))e.preve
 // ===================== start =====================
 load();render();
 if(sync.on()){setDot("busy","Syncing…");sync.pull().then(()=>{maybeForecast();});}else maybeForecast();
-function maybeForecast(){if(!D.settings.home||!D.bikes.length)return;const f=D.forecast;if(!f||Date.now()-new Date(f.fetchedAt)>3*3600e3||f.locations[0]?.days?.[0]?.date<todayStr())fetchForecast();}
+function maybeForecast(){if(!D.settings.home||!D.bikes.length)return;const f=D.forecast;if(!f||!(f.locations[0]?.days?.[0]?.sunrise)||Date.now()-new Date(f.fetchedAt)>3*3600e3||f.locations[0]?.days?.[0]?.date<todayStr())fetchForecast();}
 }
 </script>
 </body>
