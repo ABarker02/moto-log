@@ -361,6 +361,9 @@ function setDot(k,t){const c={ok:"var(--great)",busy:"var(--iffy)",err:"var(--no
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sync.pull();});
 
 // ===================== modal forms =====================
+// Number fields can't go below 0 unless a field says otherwise (min:false), e.g. temperature.
+const bounds=f=>({min:f.min===false?null:(f.min??0),max:f.max??null});
+const YEAR={min:1885,max:new Date().getFullYear()+1}; // 1885: Daimler Reitwagen, generally counted as the first motorcycle
 function form(title,fields,onSave,extra){
   const box=$("#mbox");
   box.innerHTML=`<h2>${esc(title)}</h2>`+fields.map(f=>{
@@ -369,7 +372,7 @@ function form(title,fields,onSave,extra){
     if(f.type==="select")inp=`<select class="inp" id="${id}">${f.options.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(v)?" selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
     else if(f.type==="textarea")inp=`<textarea class="inp" id="${id}">${esc(v)}</textarea>`;
     else if(f.type==="check")inp=`<label class="row"><input type="checkbox" id="${id}"${v?" checked":""} style="width:22px;height:22px"> ${esc(f.text||"")}</label>`;
-    else inp=`<input class="inp" id="${id}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(v)}" placeholder="${esc(f.ph||"")}">`;
+    else{const bd=f.type==="number"?bounds(f):{};inp=`<input class="inp" id="${id}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} ${bd.min!=null?`min="${bd.min}"`:""} ${bd.max!=null?`max="${bd.max}"`:""} ${f.type==="number"?'inputmode="decimal"':""} value="${esc(v)}" placeholder="${esc(f.ph||"")}">`;}
     return `<label class="f" for="${id}">${esc(f.label)}</label>${inp}${f.hint?`<div class="hint">${esc(f.hint)}</div>`:""}`;
   }).join("")+`<div class="row" style="margin-top:18px">${extra?`<button class="btn danger" id="mDel">${esc(extra.label)}</button>`:""}<span style="flex:1"></span><button class="btn" id="mCancel">Cancel</button><button class="btn pri" id="mSave">Save</button></div>`;
   $("#modal").classList.add("on");
@@ -378,6 +381,9 @@ function form(title,fields,onSave,extra){
   if(extra)$("#mDel").onclick=()=>{extra.fn();closeModal();};
   $("#mSave").onclick=async()=>{
     const vals={};for(const f of fields){const e=$("#f_"+f.k);vals[f.k]=f.type==="check"?e.checked:f.type==="number"?(e.value===""?null:+e.value):e.value.trim();}
+    for(const f of fields){if(f.type!=="number")continue;const v=vals[f.k],bd=bounds(f);
+      const bad=(v!=null&&(isNaN(v)||(bd.min!=null&&v<bd.min)||(bd.max!=null&&v>bd.max)))||($("#f_"+f.k).validity&&$("#f_"+f.k).validity.badInput);
+      if(bad){toast(`${f.label}: ${bd.min!=null&&bd.max!=null?`use ${bd.min}–${bd.max}`:bd.min!=null?`can't be below ${bd.min}`:`can't be above ${bd.max}`}`);$("#f_"+f.k).focus();return;}}
     $("#mSave").disabled=true;$("#mSave").textContent="Saving…";
     try{const ok=await onSave(vals);if(ok!==false)closeModal();}catch(err){toast(err.message);}
     if($("#mSave")){$("#mSave").disabled=false;$("#mSave").textContent="Save";}
@@ -390,7 +396,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 // ===================== actions =====================
 const act={
   odo(){const b=bike();form("Update odometer",[{k:"odo",label:"Odometer now (km)",type:"number",value:b.odo}],v=>{if(v.odo==null)return false;b.odo=v.odo;b.odoDate=todayStr();b.note="";save();render();});},
-  bike(){const b=bike();form("Bike",[{k:"make",label:"Make",value:b.make},{k:"model",label:"Model",value:b.model},{k:"year",label:"Year",type:"number",value:b.year},{k:"name",label:"Nickname",value:b.name}],v=>{Object.assign(b,v);save();render();});},
+  bike(){const b=bike();form("Bike",[{k:"make",label:"Make",value:b.make},{k:"model",label:"Model",value:b.model},{k:"year",label:"Year",type:"number",...YEAR,value:b.year},{k:"name",label:"Nickname",value:b.name}],v=>{Object.assign(b,v);save();render();});},
   svcDone(id){const s=D.services.find(x=>x.id===id);const b=bike();
     form("Mark done: "+s.name,[{k:"km",label:"Odometer when done (km)",type:"number",value:b.odo},{k:"date",label:"Date",type:"date",value:todayStr()},{k:"note",label:"Note (parts, cost…)",value:""}],v=>{
       s.lastKm=v.km;s.lastDate=v.date||todayStr();D.history.push({id:uid(),serviceId:s.id,name:s.name,km:v.km,date:s.lastDate,note:v.note});
@@ -444,9 +450,9 @@ const act={
       D.scheduleSource="custom";save();render();toast(`Imported ${rows.length} service${rows.length>1?"s":""}`);
     });},
   weights(){const W=D.settings.funWeights;
-    form("What makes a ride fun?",FUN.map(([k,l])=>({k,label:l+" — importance (0–100)",type:"number",value:W[k]})),v=>{for(const k in v)if(v[k]!=null&&v[k]>=0)W[k]=v[k];save();render();});},
+    form("What makes a ride fun?",FUN.map(([k,l])=>({k,label:l+" — importance (0–100)",type:"number",max:100,value:W[k]})),v=>{for(const k in v)if(v[k]!=null&&v[k]>=0)W[k]=v[k];save();render();});},
   limits(){const L=D.settings.limits;
-    form("What's rideable?",[{k:"minTemp",label:"Minimum daytime high (°C)",type:"number",value:L.minTemp},{k:"maxRainProb",label:"Max rain chance (%)",type:"number",value:L.maxRainProb},{k:"maxRainMm",label:"Max rain amount (mm/day)",type:"number",step:"0.1",value:L.maxRainMm},{k:"maxWind",label:"Max wind (km/h)",type:"number",value:L.maxWind},{k:"maxGust",label:"Max gusts (km/h)",type:"number",value:L.maxGust}],
+    form("What's rideable?",[{k:"minTemp",label:"Minimum daytime high (°C)",type:"number",min:-40,max:45,value:L.minTemp},{k:"maxRainProb",label:"Max rain chance (%)",type:"number",max:100,value:L.maxRainProb},{k:"maxRainMm",label:"Max rain amount (mm/day)",type:"number",step:"0.1",value:L.maxRainMm},{k:"maxWind",label:"Max wind (km/h)",type:"number",value:L.maxWind},{k:"maxGust",label:"Max gusts (km/h)",type:"number",value:L.maxGust}],
     v=>{for(const k in v)if(v[k]!=null)L[k]=v[k];save();render();});},
   home(){const h=D.settings.home;form("Home location",[{k:"where",label:"Town, or lat,lon",value:h?h.name:""}],async v=>{const g=await geocode(v.where);if(!g){toast("Couldn't find that place");return false;}D.settings.home=g;save();fetchForecast();});},
   async syncSetup(){
@@ -458,7 +464,7 @@ const act={
   importJson(){form("Import data",[{k:"j",label:"Paste exported data (replaces everything here)",type:"textarea",value:""}],v=>{try{const x=JSON.parse(v.j);if(!x.bikes)throw 0;D=x;normalize();save();render();toast("Imported");}catch(e){toast("That isn't valid Moto data");return false;}});},
   refresh(){fetchForecast();},
   setup(){
-    form("Set up your bike",[{k:"make",label:"Make",ph:"e.g. Honda"},{k:"model",label:"Model",ph:"e.g. Super Cub"},{k:"year",label:"Year",type:"number"},{k:"odo",label:"Odometer (km)",type:"number",hint:"A rough number is fine; you can update it any time."},{k:"where",label:"Where you usually ride from",ph:"Town or city",hint:"Used only to fetch your forecast. Stored in this browser (and your private sync, if you turn it on)."}],
+    form("Set up your bike",[{k:"make",label:"Make",ph:"e.g. Honda"},{k:"model",label:"Model",ph:"e.g. Super Cub"},{k:"year",label:"Year",type:"number",...YEAR},{k:"odo",label:"Odometer (km)",type:"number",hint:"A rough number is fine; you can update it any time."},{k:"where",label:"Where you usually ride from",ph:"Town or city",hint:"Used only to fetch your forecast. Stored in this browser (and your private sync, if you turn it on)."}],
     async v=>{
       if(!v.model){toast("Add at least the model");return false;}
       const b={id:"b1",name:v.model,make:v.make,model:v.model,year:v.year,odo:v.odo||0,odoDate:todayStr()};
