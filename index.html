@@ -7,11 +7,17 @@
 <title>Moto — rides, weather &amp; maintenance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.pal=localStorage.getItem("moto:pal")||"ember"}catch(e){}</script>
 <style>
 :root{color-scheme:dark;--bg:#0f151c;--card:#18212b;--card2:#1f2a36;--line:#2a3746;--ink:#e9eef3;--mute:#8fa1b3;--acc:#ff7a1a;--sky:#4fb3e8;
---great:#2fbf71;--good:#9ccc3f;--iffy:#f2b33d;--no:#e5534b;--font:Inter,system-ui,sans-serif;--head:Outfit,Inter,system-ui,sans-serif}
+--hero1:#ff7a1a;--hero2:#e2531a;--heroInk:#1a0d02;--onAcc:#1a0d02;--head1:#1b2a3a;--great:#2fbf71;--good:#9ccc3f;--iffy:#f2b33d;--no:#e5534b;--font:Inter,system-ui,sans-serif;--head:Outfit,Inter,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+html[data-pal=green]{--bg:#0c1511;--card:#142019;--card2:#1b2b22;--line:#26392d;--ink:#eaf2ec;--mute:#93a99b;--acc:#e0b84a;--sky:#7fc8a9;--hero1:#1f5c3d;--hero2:#13402a;--heroInk:#f3efe0;--onAcc:#1d1600;--head1:#163323}
+html[data-pal=blue]{--bg:#0a1020;--card:#121b31;--card2:#18243f;--line:#24324f;--ink:#e8eefb;--mute:#8e9cbb;--acc:#3d8bff;--sky:#7cc4ff;--hero1:#2f6fe0;--hero2:#1840a0;--heroInk:#f2f6ff;--onAcc:#fff;--head1:#172447}
+html[data-pal=sand]{color-scheme:light;--bg:#f3eee5;--card:#fffdf8;--card2:#efe7da;--line:#ddd2c1;--ink:#1f1b16;--mute:#73685a;--acc:#d9481f;--sky:#1d6fa5;--hero1:#d9481f;--hero2:#b8340f;--heroInk:#fff7f0;--onAcc:#fff;--head1:#e7dccb}
+html[data-pal=sand] #modal .inp,html[data-pal=sand] .inp{background:#fff}
+html[data-pal=sand] nav.tabs{background:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 h1,h2,h3{font-family:var(--head);margin:0;line-height:1.1}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -24,7 +30,7 @@ a{color:var(--sky)}
 </head>
 <body>
 <style>
-header{background:linear-gradient(135deg,#1b2a3a,#0f151c 70%);border-bottom:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 0 0}
+header{background:linear-gradient(135deg,var(--head1),var(--bg) 70%);border-bottom:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 0 0}
 .hrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{font-family:var(--head);font-weight:700;font-size:22px;letter-spacing:.02em}
 .logo b{color:var(--acc)}
@@ -36,18 +42,18 @@ nav.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
 nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:10px 14px;font-weight:600;white-space:nowrap}
 nav.tabs button.on{color:var(--ink);border-color:var(--acc)}
 @media(max-width:700px){
- nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:#0c1117;border-top:1px solid var(--line);z-index:20;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom)}
+ nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--card);border-top:1px solid var(--line);z-index:20;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom)}
  nav.tabs button{flex:1;padding:12px 4px;font-size:12px;border-bottom:0;border-top:3px solid transparent}
  nav.tabs button.on{border-top-color:var(--acc)}
 }
-main{padding-top:20px;padding-bottom:30px}
+main.wrap{padding-top:28px;padding-bottom:30px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .card h3{font-size:17px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .card h3 .sp{flex:1}
 .btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:600;min-height:40px}
 .btn:hover{border-color:#3d5064}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0d02}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}
 .btn.sm{padding:5px 10px;min-height:32px;font-size:13px;border-radius:8px}
 .btn.danger{background:#3a1717;border-color:#5c2222;color:#ffb3ae}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -62,7 +68,7 @@ main{padding-top:20px;padding-bottom:30px}
 /* hero */
 .hero{display:grid;gap:16px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:stretch;margin-bottom:16px}
 @media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
-.best{border-radius:18px;padding:22px;background:linear-gradient(135deg,#ff7a1a,#e2531a);color:#1a0d02;position:relative;overflow:hidden}
+.best{border-radius:18px;padding:22px;background:linear-gradient(135deg,var(--hero1),var(--hero2));color:var(--heroInk);position:relative;overflow:hidden}
 .best.none{background:linear-gradient(135deg,#2a3746,#1b2530);color:var(--ink)}
 .best .k{font-size:13px;font-weight:700;opacity:.8}
 .best .day{font-family:var(--head);font-size:46px;font-weight:700;line-height:1.05;margin:6px 0}
@@ -487,6 +493,7 @@ const act={
   exportJson(){navigator.clipboard.writeText(JSON.stringify(D,null,1)).then(()=>toast("Copied all data"),()=>toast("Couldn't copy"));},
   importJson(){form("Import data",[{k:"j",label:"Paste exported data (replaces everything here)",type:"textarea",value:""}],v=>{try{const x=JSON.parse(v.j);if(!x.bikes)throw 0;D=x;normalize();save();render();toast("Imported");}catch(e){toast("That isn't valid Moto data");return false;}});},
   refresh(){fetchForecast();},
+  pal(k){document.documentElement.dataset.pal=k;LS.set("moto:pal",k);render();},
   setup(){
     form("Set up your bike",[{k:"make",label:"Make",ph:"e.g. Honda"},{k:"model",label:"Model",ph:"e.g. Super Cub"},{k:"year",label:"Year",type:"number",...YEAR},{k:"odo",label:"Odometer (km)",type:"number",hint:"A rough number is fine; you can update it any time."},{k:"where",label:"Where you usually ride from",ph:"Town or city",hint:"Used only to fetch your forecast. Stored in this browser (and your private sync, if you turn it on)."}],
     async v=>{
@@ -571,6 +578,7 @@ function vLog(){
 function vSettings(){
   const L=D.settings.limits,gu=LS.get("moto:gisturl");
   return `<div class="grid">
+   <div class="card"><h3>Colour theme</h3><div class="row">${[["ember","Ember"],["green","Racing green"],["blue","Team blue"],["sand","Sand (light)"]].map(([k,l])=>`<button class="btn sm${(document.documentElement.dataset.pal||"ember")===k?" pri":""}" data-act="pal:${k}">${l}</button>`).join("")}</div></div>
    <div class="card"><h3>Service warnings</h3><div class="small">${D.settings.warn.km!=null?`Warn ${fmtKm(D.settings.warn.km)}`:"Warn automatically (10% of each interval, at least 300 km)"} or ${D.settings.warn.days} days before a service is due.</div><p><button class="btn" data-act="warnLead">Change</button></p></div>
    <div class="card"><h3>Rideable limits</h3><div class="small">High ≥ ${L.minTemp}°C · rain chance ≤ ${L.maxRainProb}% · rain ≤ ${L.maxRainMm} mm · wind ≤ ${L.maxWind} km/h · gusts ≤ ${L.maxGust} km/h</div><p><button class="btn" data-act="limits">Edit limits</button></p></div>
    <div class="card"><h3>Fun score weights</h3><div class="small">${FUN.map(([k,l])=>`${l} ${D.settings.funWeights[k]}`).join(" · ")}</div><div class="hint">Each ride's 1–5 ratings are weighted by these to give a 0–100 fun score. The best ride combines 60% weather and 40% fun.</div><p><button class="btn" data-act="weights">Edit weights</button></p></div>
