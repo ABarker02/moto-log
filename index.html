@@ -177,6 +177,7 @@ function load(){try{const j=LS.get("moto:data");D=j?JSON.parse(j):seed();}catch(
 function normalize(){
   D.settings=D.settings||seed().settings;D.settings.limits=Object.assign(seed().settings.limits,D.settings.limits||{});
   for(const k of ["bikes","services","history","rides","log"]) if(!Array.isArray(D[k]))D[k]=[];
+  D.settings.warn=Object.assign({km:null,days:30},D.settings.warn||{});
   D.settings.funWeights=Object.assign({curves:35,scenery:25,quiet:25,surface:15},D.settings.funWeights||{});
   // upgrade the old generic schedule to Suzuki's, keeping anything already logged
   if(!D.scheduleSource&&D.services.length&&/gsx.?8s/i.test((D.bikes[0]||{}).model||"")){
@@ -205,7 +206,8 @@ function svcStatus(s){
   if(s.everyMonths&&s.lastDate) daysLeft=daysBetween(todayStr(),addMonths(s.lastDate,s.everyMonths));
   const parts=[];if(kmLeft!=null)parts.push(kmLeft<0?`${fmtKm(-kmLeft)} over`:`${fmtKm(kmLeft)} left`);if(daysLeft!=null)parts.push(daysLeft<0?`${-daysLeft} d over`:`${daysLeft} d left`);
   const over=(kmLeft!=null&&kmLeft<0)||(daysLeft!=null&&daysLeft<0);
-  const soon=(kmLeft!=null&&kmLeft<=Math.max(300,s.everyKm*.1))||(daysLeft!=null&&daysLeft<=30);
+  const W=D.settings.warn;const leadKm=W.km!=null?W.km:Math.max(300,(s.everyKm||0)*.1);
+  const soon=(kmLeft!=null&&kmLeft<=leadKm)||(daysLeft!=null&&daysLeft<=W.days);
   return over?{k:"over",label:"Overdue · "+parts.join(", "),rank:0,kmLeft,daysLeft}:soon?{k:"soon",label:"Due soon · "+parts.join(", "),rank:1,kmLeft,daysLeft}:{k:"ok",label:parts.join(", ")||"OK",rank:3,kmLeft,daysLeft};
 }
 function intervalText(s){const a=[];if(s.everyKm)a.push("every "+fmtKm(s.everyKm));if(s.everyMonths)a.push((a.length?"or ":"every ")+s.everyMonths+" mo");return a.join(" ")||"no interval";}
@@ -416,6 +418,31 @@ const act={
       }
       save();render();toast("Ride logged · odometer "+fmtKm(b.odo));},
     l?{label:"Delete",fn:()=>{b.odo-=(l.km||0);D.log=D.log.filter(x=>x.id!==id);save();render();}}:null);},
+  warnLead(){const W=D.settings.warn;
+    form("When to warn me",[{k:"km",label:"Warn this many km before a service is due",type:"number",value:W.km,hint:"Leave blank for automatic: 10% of each item's interval, at least 300 km."},{k:"days",label:"…or this many days before a time-based deadline",type:"number",value:W.days}],
+    v=>{W.km=v.km;W.days=v.days!=null?v.days:30;save();render();});},
+  aiPrompt(){
+    const t="Attached is my motorcycle's owner's manual. From its periodic maintenance chart, list every scheduled service as CSV with exactly three columns: Service, Every km, Every months. Use one line per action (for example 'Spark plugs - inspect' and 'Spark plugs - replace' as separate lines). Use the regular repeating interval, not the first 1,000 km service. Leave a column empty if it doesn't apply. Use the schedule for my region: [YOUR COUNTRY]. Output only the CSV lines, no header and no commentary.";
+    navigator.clipboard.writeText(t).then(()=>toast("Prompt copied: paste it into any AI with your manual's PDF"),()=>form("Copy this prompt",[{k:"t",label:"Select all and copy",type:"textarea",value:t}],()=>true));},
+  importSched(){
+    form("Import a service list",[{k:"csv",label:"Paste one service per line: Service, Every km, Every months",type:"textarea",value:"",ph:"Engine oil - replace, 6000, 12\nDrive chain - lube, 1000,\nBrake fluid - replace, , 24",hint:"Tip: tap 'Copy AI prompt', give it to an AI along with your manual's PDF, and paste the answer here."},{k:"mode",label:"What to do with your current list",type:"select",value:"add",options:[["add","Add these to my list"],["replace","Replace my list (keeps 'last done' for matching names)"]]}],
+    v=>{
+      const rows=[];
+      for(const line of String(v.csv).split(/\r?\n/)){
+        const parts=[];let cur="",q=false;
+        for(const ch of line){if(ch==='"'){q=!q;continue;}if(!q&&(ch===","||ch===";"||ch==="\t")){parts.push(cur.trim());cur="";continue;}cur+=ch;}
+        parts.push(cur.trim());
+        const name=parts[0];if(!name||/^service$/i.test(name))continue;
+        const num=x=>{const n=parseInt(String(x||"").replace(/[^\d]/g,""),10);return isNaN(n)||n<=0?null:n;};
+        const km=num(parts[1]),mo=num(parts[2]);if(km==null&&mo==null)continue;
+        rows.push({name,km,mo});
+      }
+      if(!rows.length){toast("Couldn't read any lines. Use: name, km, months");return false;}
+      const b=bike();const old=D.services;
+      const made=rows.map(x=>{const prev=old.find(o=>o.name.toLowerCase()===x.name.toLowerCase());return {id:uid(),bikeId:b.id,name:x.name,everyKm:x.km,everyMonths:x.mo,lastKm:prev?prev.lastKm:null,lastDate:prev?prev.lastDate:null,note:"Imported schedule."};});
+      if(v.mode==="replace")D.services=made;else D.services=old.concat(made.filter(m=>!old.some(o=>o.name.toLowerCase()===m.name.toLowerCase())));
+      D.scheduleSource="custom";save();render();toast(`Imported ${rows.length} service${rows.length>1?"s":""}`);
+    });},
   weights(){const W=D.settings.funWeights;
     form("What makes a ride fun?",FUN.map(([k,l])=>({k,label:l+" — importance (0–100)",type:"number",value:W[k]})),v=>{for(const k in v)if(v[k]!=null&&v[k]>=0)W[k]=v[k];save();render();});},
   limits(){const L=D.settings.limits;
@@ -484,7 +511,7 @@ function vGarage(){
   return `<div class="grid" style="margin-bottom:14px"><div class="card"><h3>${esc(b.name||"Bike")}<span class="sp"></span><button class="btn sm" data-act="bike">Edit</button></h3>
     <div class="kv"><div><div class="small muted">Bike</div><div class="t">${esc([b.year,b.make,b.model].filter(Boolean).join(" "))}</div></div><div><div class="small muted">Odometer</div><div class="stat">${fmtKm(b.odo)}</div></div></div>
     <div class="row" style="margin-top:12px"><button class="btn pri" data-act="odo">Update odometer</button></div>${b.note?`<div class="hint">${esc(b.note)}</div>`:""}</div></div>
-   <div class="card" style="margin-bottom:14px"><h3>Service schedule<span class="sp"></span><button class="btn sm" data-act="svcEdit">＋ Item</button></h3>
+   <div class="card" style="margin-bottom:14px"><h3>Service schedule<span class="sp"></span><button class="btn sm" data-act="aiPrompt">Copy AI prompt</button><button class="btn sm" data-act="importSched">Import list</button><button class="btn sm pri" data-act="svcEdit">＋ Add service</button></h3>
     <div class="hint" style="margin-bottom:6px">Intervals come from the Suzuki GSX-8S owner's manual (Periodic Maintenance Chart). Tap <b>Done</b> after a service, or <b>Edit</b> to enter when it was last done. Not sure? Check your dealer service receipts.</div>${svcRows(all)}</div>
    <div class="card"><h3>Service history</h3>${hist.length?`<div class="list">${hist.map(h=>`<div class="li"><div class="grow"><div class="t">${esc(h.name)}</div><div class="small muted">${esc(h.date)} · ${fmtKm(h.km)}${h.note?` · ${esc(h.note)}`:""}</div></div></div>`).join("")}</div>`:`<div class="empty">Nothing logged yet.</div>`}</div>`;
 }
@@ -514,6 +541,7 @@ function vLog(){
 function vSettings(){
   const L=D.settings.limits,gu=LS.get("moto:gisturl");
   return `<div class="grid">
+   <div class="card"><h3>Service warnings</h3><div class="small">${D.settings.warn.km!=null?`Warn ${fmtKm(D.settings.warn.km)}`:"Warn automatically (10% of each interval, at least 300 km)"} or ${D.settings.warn.days} days before a service is due.</div><p><button class="btn" data-act="warnLead">Change</button></p></div>
    <div class="card"><h3>Rideable limits</h3><div class="small">High ≥ ${L.minTemp}°C · rain chance ≤ ${L.maxRainProb}% · rain ≤ ${L.maxRainMm} mm · wind ≤ ${L.maxWind} km/h · gusts ≤ ${L.maxGust} km/h</div><p><button class="btn" data-act="limits">Edit limits</button></p></div>
    <div class="card"><h3>Fun score weights</h3><div class="small">${FUN.map(([k,l])=>`${l} ${D.settings.funWeights[k]}`).join(" · ")}</div><div class="hint">Each ride's 1–5 ratings are weighted by these to give a 0–100 fun score. The best ride combines 60% weather and 40% fun.</div><p><button class="btn" data-act="weights">Edit weights</button></p></div>
    <div class="card"><h3>Home location</h3><div class="small">${esc(homeName())}</div><p><button class="btn" data-act="home">Change</button></p></div>

@@ -36,6 +36,7 @@ Every save also writes `SUMMARY.md` into the gist. It's a plain-English rundown 
 
 ## Notes
 
-- Check the service intervals against your owner's manual and edit any that differ.
+- **Your own schedule:** add services one at a time (**＋ Add service**: name, every X km and/or months), or import a list. Tap **Copy AI prompt**, give it to any AI along with your owner's manual PDF, and paste the reply into **Import list**.
+- **Warnings:** once a service has a "last done", the app warns you before it's due. By default that's 10% of the interval (at least 300 km) or 30 days; set your own lead in Settings. Keep the odometer current by logging rides or tapping **Update km**.
 - On first open, the app asks for your bike and home area. They're stored only in your browser and, if you turn on sync, in your own secret gist. Nothing personal is in this repository.
 - Data stays in the browser until you turn on sync. Use **Settings → Copy data** for a backup.
